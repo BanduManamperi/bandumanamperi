@@ -6,7 +6,7 @@ export interface Exhibition {
     startDate?: string
     endDate?: string
     venue: string
-    location: string // City, Country
+    location: string
     curator?: string
     description?: string
     artworksCount?: number
@@ -14,7 +14,6 @@ export interface Exhibition {
     imageUrl: string
     imageAlt?: string
     slug: string
-    // Additional details
     organizer?: string
     website?: string
     catalog?: string
@@ -24,7 +23,7 @@ export interface Exhibition {
         url?: string
         date?: string
     }>
-    artworks?: string[] // Array of artwork IDs
+    artworks?: string[]
     status?: 'upcoming' | 'ongoing' | 'past'
 }
 

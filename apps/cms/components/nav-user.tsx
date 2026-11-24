@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useSyncExternalStore } from "react"
 import { useRouter } from "next/navigation"
 import {
   IconCreditCard,
@@ -33,36 +33,42 @@ import {
 import { createClient } from "@/lib/supabase/client"
 import type { User } from "@supabase/supabase-js"
 
+type UserSnapshot = { user: User | null; loading: boolean }
+
+const LOADING: UserSnapshot = { user: null, loading: true }
+let snapshot = LOADING
+
+const getSnapshot = () => snapshot
+const getServerSnapshot = () => LOADING
+
+function subscribeToUser(onChange: () => void) {
+  let active = true
+  const update = (next: UserSnapshot) => {
+    if (!active) return
+    snapshot = next
+    onChange()
+  }
+
+  const supabase = createClient()
+  supabase.auth.getUser().then(({ data: { user } }) => update({ user, loading: false }))
+
+  const {
+    data: { subscription },
+  } = supabase.auth.onAuthStateChange((_event, session) => {
+    update({ ...snapshot, user: session?.user ?? null })
+  })
+
+  return () => {
+    active = false
+    snapshot = LOADING
+    subscription.unsubscribe()
+  }
+}
+
 export function NavUser() {
   const { isMobile } = useSidebar()
   const router = useRouter()
-  const [user, setUser] = useState<User | null>(null)
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    const fetchUser = async () => {
-      const supabase = createClient()
-      const {
-        data: { user },
-      } = await supabase.auth.getUser()
-      setUser(user)
-      setLoading(false)
-    }
-
-    fetchUser()
-
-    // Listen for auth changes
-    const supabase = createClient()
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user ?? null)
-    })
-
-    return () => {
-      subscription.unsubscribe()
-    }
-  }, [])
+  const { user, loading } = useSyncExternalStore(subscribeToUser, getSnapshot, getServerSnapshot)
 
   const handleLogout = async () => {
     const supabase = createClient()

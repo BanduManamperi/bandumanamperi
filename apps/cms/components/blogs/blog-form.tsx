@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { createClient } from "@/lib/supabase/client"
@@ -49,75 +49,62 @@ const generateUniqueName = (file: File) => {
   return `${randomPart}.${extension}`
 }
 
+function blogFormData(editingBlog: Blog | null): BlogInsert {
+  if (!editingBlog) {
+    return {
+      title: "",
+      slug: "",
+      excerpt: "",
+      content: "",
+      featuredImageUrl: "",
+      status: "draft",
+      authorName: "",
+      category: "",
+      tags: [],
+      seoTitle: "",
+      seoDescription: "",
+      featured: false,
+    }
+  }
+  return {
+    title: editingBlog.title,
+    slug: editingBlog.slug,
+    excerpt: editingBlog.excerpt || "",
+    content: editingBlog.content,
+    featuredImageUrl: editingBlog.featuredImageUrl || "",
+    status: editingBlog.status,
+    authorName: editingBlog.authorName || "",
+    category: editingBlog.category || "",
+    tags: editingBlog.tags || [],
+    seoTitle: editingBlog.seoTitle || "",
+    seoDescription: editingBlog.seoDescription || "",
+    featured: editingBlog.featured,
+  }
+}
+
 export function BlogForm({ isOpen, onClose, editingBlog }: BlogFormProps) {
   const router = useRouter()
   const supabase = createClient()
   const isEditing = !!editingBlog
 
-  const [formData, setFormData] = useState<BlogInsert>({
-    title: "",
-    slug: "",
-    excerpt: "",
-    content: "",
-    featuredImageUrl: "",
-    status: "draft",
-    authorName: "",
-    category: "",
-    tags: [],
-    seoTitle: "",
-    seoDescription: "",
-    featured: false,
-  })
+  const [formData, setFormData] = useState<BlogInsert>(() => blogFormData(editingBlog))
 
   const [isLoading, setIsLoading] = useState(false)
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null)
+  const [previewUrl, setPreviewUrl] = useState<string | null>(editingBlog?.featuredImageUrl || null)
   const [tagInput, setTagInput] = useState("")
 
-  useEffect(() => {
-    if (editingBlog) {
-      setFormData({
-        title: editingBlog.title,
-        slug: editingBlog.slug,
-        excerpt: editingBlog.excerpt || "",
-        content: editingBlog.content,
-        featuredImageUrl: editingBlog.featuredImageUrl || "",
-        status: editingBlog.status,
-        authorName: editingBlog.authorName || "",
-        category: editingBlog.category || "",
-        tags: editingBlog.tags || [],
-        seoTitle: editingBlog.seoTitle || "",
-        seoDescription: editingBlog.seoDescription || "",
-        featured: editingBlog.featured,
-      })
-      setSelectedFile(null)
-      setPreviewUrl(editingBlog.featuredImageUrl || null)
-    } else {
-      setFormData({
-        title: "",
-        slug: "",
-        excerpt: "",
-        content: "",
-        featuredImageUrl: "",
-        status: "draft",
-        authorName: "",
-        category: "",
-        tags: [],
-        seoTitle: "",
-        seoDescription: "",
-        featured: false,
-      })
-      setSelectedFile(null)
-      setPreviewUrl(null)
-    }
+  const [resetFor, setResetFor] = useState({ editingBlog, isOpen })
+  if (resetFor.editingBlog !== editingBlog || resetFor.isOpen !== isOpen) {
+    setResetFor({ editingBlog, isOpen })
+    setFormData(blogFormData(editingBlog))
+    setSelectedFile(null)
+    setPreviewUrl(editingBlog?.featuredImageUrl || null)
     setTagInput("")
-  }, [editingBlog, isOpen])
+  }
 
-  useEffect(() => {
-    if (!isEditing && formData.title && !formData.slug) {
-      setFormData((prev) => ({ ...prev, slug: slugify(prev.title) }))
-    }
-  }, [formData.title, formData.slug, isEditing])
+  const withSlug = (data: BlogInsert): BlogInsert =>
+    !isEditing && data.title && !data.slug ? { ...data, slug: slugify(data.title) } : data
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -162,7 +149,6 @@ export function BlogForm({ isOpen, onClose, editingBlog }: BlogFormProps) {
     try {
       let featuredImageUrl = formData.featuredImageUrl
 
-      // Upload featured image if new file is selected
       if (selectedFile) {
         const uniqueName = generateUniqueName(selectedFile)
         const filePath = `blog-images/${uniqueName}`
@@ -223,7 +209,7 @@ export function BlogForm({ isOpen, onClose, editingBlog }: BlogFormProps) {
             <Input
               id="title"
               value={formData.title}
-              onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+              onChange={(e) => setFormData(withSlug({ ...formData, title: e.target.value }))}
               required
               disabled={isLoading}
             />
@@ -234,7 +220,7 @@ export function BlogForm({ isOpen, onClose, editingBlog }: BlogFormProps) {
             <Input
               id="slug"
               value={formData.slug}
-              onChange={(e) => setFormData({ ...formData, slug: slugify(e.target.value) })}
+              onChange={(e) => setFormData(withSlug({ ...formData, slug: slugify(e.target.value) }))}
               required
               disabled={isLoading}
               placeholder="auto-generated-from-title"

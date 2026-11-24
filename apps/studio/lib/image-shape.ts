@@ -1,20 +1,13 @@
 import { cache } from "react";
 
-// The shape of a work's photograph, read from the head of the image file
-// itself: most works have no recorded dimensions, and the page lays a
-// landscape work out differently from a portrait one.
-
 export type Shape = "landscape" | "portrait";
 
-/** The photograph's shape, and its width over its height when it could be read. */
 export type Proportion = { shape: Shape; ratio: number | null };
 
 const UNREAD: Proportion = { shape: "landscape", ratio: null };
 
-/** Wider than this is laid out as a landscape; squarer works hang like portraits. */
 const LANDSCAPE_RATIO = 1.2;
 
-/** Enough of the file to pass the EXIF block (and its thumbnail) to the frame header. */
 const HEAD_BYTES = 256 * 1024;
 
 type Size = { width: number; height: number };
@@ -63,17 +56,21 @@ function jpegSize(view: DataView): Size | null {
     return null;
 }
 
+const VP8X = 0x56503858;
+const VP8 = 0x56503820;
+const VP8L = 0x5650384c;
+
 function webpSize(view: DataView): Size | null {
     const chunk = view.getUint32(12);
-    if (chunk === 0x56503858 /* VP8X */) {
+    if (chunk === VP8X) {
         const w = 1 + (view.getUint8(24) | (view.getUint8(25) << 8) | (view.getUint8(26) << 16));
         const h = 1 + (view.getUint8(27) | (view.getUint8(28) << 8) | (view.getUint8(29) << 16));
         return { width: w, height: h };
     }
-    if (chunk === 0x56503820 /* VP8 */) {
+    if (chunk === VP8) {
         return { width: view.getUint16(26, true) & 0x3fff, height: view.getUint16(28, true) & 0x3fff };
     }
-    if (chunk === 0x5650384c /* VP8L */) {
+    if (chunk === VP8L) {
         const bits = view.getUint32(21, true);
         return { width: (bits & 0x3fff) + 1, height: ((bits >> 14) & 0x3fff) + 1 };
     }
@@ -89,11 +86,9 @@ function sizeOf(bytes: ArrayBuffer): Size | null {
     return null;
 }
 
-/** Landscape or portrait, from the photograph; landscape when it cannot be read. */
 export const getProportion = cache(async (src: string | undefined): Promise<Proportion> => {
     if (!src) return UNREAD;
     try {
-        // Uploaded files are never replaced in place, so the answer keeps.
         const response = await fetch(src, { headers: { Range: `bytes=0-${HEAD_BYTES - 1}` }, cache: "force-cache" });
         if (!response.ok) return UNREAD;
         const size = sizeOf(await response.arrayBuffer());

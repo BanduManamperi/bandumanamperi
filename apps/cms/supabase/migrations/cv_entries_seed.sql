@@ -1,16 +1,11 @@
--- Seed CV entries from static data
--- Run this AFTER cv_entries.sql migration
-
 INSERT INTO cv_entries (section, year, title, subtitle, sort_order) VALUES
 
--- Education
 ('education', '2024', 'Advanced Stone Conservation Programme — UNESCO', NULL, 0),
 ('education', '2013', 'Certificate in Conservation of Cultural Property (Murals & Paintings)', NULL, 1),
 ('education', '2004', 'M.A. in Archaeology (studies commenced)', 'Postgraduate Institute of Archaeology, University of Kelaniya, Sri Lanka', 2),
 ('education', '2002', 'Postgraduate Diploma in Archaeology (Merit)', 'Postgraduate Institute of Archaeology, University of Kelaniya, Sri Lanka', 3),
 ('education', '2000', 'Bachelor of Fine Arts — BFA (Sculpture)', 'Institute of Aesthetic Studies, University of Kelaniya, Sri Lanka', 4),
 
--- Work Experience — Current
 ('work_current', 'Present', 'Vice Chairman / Founding Member', 'Theertha International Artists'' Collective & Red Dot Gallery, Colombo', 0),
 ('work_current', 'Present', 'Co-Founder & Director', 'Colombo Performance Art Platform (co-founded with Dr. G. R. Constantine)', 1),
 ('work_current', '2020–Present', 'Member — Colombo Resource Panel ''Our Stories'' Project', 'The Asia Foundation in collaboration with Theertha', 2),
@@ -18,7 +13,6 @@ INSERT INTO cv_entries (section, year, title, subtitle, sort_order) VALUES
 ('work_current', '2015–present', 'Supervisor, undergraduate students on thesis related to performance art and visual art in Sri Lanka', NULL, 4),
 ('work_current', '2013–present', 'Lecturing in Museology, Diploma in Museology course', 'Postgraduate Institute of Archaeology, Colombo, Sri Lanka', 5),
 
--- Work Experience — Past
 ('work_past', '2010–2014', 'Research Administrator for Prof. Jagath Weerasinghe — Sethu Samuddram Community Art Project', 'Theertha International Artists Collective of Sri Lanka and 1ShanthiRoad artists'' organization, Bangalore, India', 0),
 ('work_past', '2010–2014', 'Chief Coordinator, Chief Project Manager and Training Instructor — Let''s Take a Walk Contemporary Art Project', 'Theertha International Artists'' Collective, Sri Lanka', 1),
 ('work_past', '2007–2013', 'Chief project manager and teacher training instructor — Art as a Third Channel project', 'In collaboration with Zonal Education Offices in Matara, Balangoda, Kandy, Akurassa', 2),
@@ -31,11 +25,9 @@ INSERT INTO cv_entries (section, year, title, subtitle, sort_order) VALUES
 ('work_past', '2003', 'Asst. Coordinator / Workshop Manager, Theertha International Artists'' Workshop 2003', 'Beruwala, Sri Lanka', 9),
 ('work_past', '2002–2003', 'Art teacher', 'Vidyarathana University College, Horana, Sri Lanka', 10),
 
--- Solo Exhibitions
 ('solo_exhibitions', '2026', '''Studio Finds: Rediscovered & Reimagined''', 'Art Rhizome, Colombo, Sri Lanka', 0),
 ('solo_exhibitions', '2009', '''Numbed''', 'Red Dot Gallery, Pitakotte, Sri Lanka', 1),
 
--- Group Exhibitions & Performances
 ('group_exhibitions', '2026', '''A Contemporary Convergence'' — Group Exhibition curated by Suresh Dominic', 'Curado Art Space, Colombo, Sri Lanka (19–31 March 2026)', 0),
 ('group_exhibitions', '2025', '''NOSTOS'' — Group Exhibition', 'The Barefoot Gallery, Colombo, Sri Lanka', 1),
 ('group_exhibitions', '2024–2025', '''Total Landscaping'' (Rotation 3)', 'Museum of Modern and Contemporary Art Sri Lanka (MMCA), Colombo. Public programming supported by Nations Trust Bank', 2),
@@ -102,7 +94,6 @@ INSERT INTO cv_entries (section, year, title, subtitle, sort_order) VALUES
 ('group_exhibitions', '1998', '''New Directions''', 'Mount Castle Gallery, Colombo, Sri Lanka', 63),
 ('group_exhibitions', '1998', '''Modern Painting, Sculpture and Installation''', 'Mahanaga Mandiraya, Humbantota, Sri Lanka', 64),
 
--- Workshops & Residencies
 ('workshops_residencies', '2025', 'Museum Intensive 3 (MI 3) — Integrated Pest Management & Archival Conservation Workshop', 'MMCA Sri Lanka, Colombo (10–11 March 2025). Conducted by Nicola Walker, Senior Conservator, National Trust UK; developed in partnership with World Monuments Fund', 0),
 ('workshops_residencies', '2023', 'Artist Delegate & Collaborator — 7th Arts Collaboratory Assembly', 'Netherlands (Utrecht, Amsterdam, Eindhoven). Represented Theertha International Artists'' Collective', 1),
 ('workshops_residencies', '2019', 'Artist in Residence — Theertha', 'Colombo, Sri Lanka', 2),
@@ -131,7 +122,6 @@ INSERT INTO cv_entries (section, year, title, subtitle, sort_order) VALUES
 ('workshops_residencies', '2000', 'Workshop with Sue Pedley', 'Lunuganga Gardens, Beruwala, Sri Lanka', 25),
 ('workshops_residencies', '1999', 'Workshop with Fiona Hall', 'Lunuganga Gardens, Beruwala, Sri Lanka', 26),
 
--- Invited Lectures & Talks
 ('invited_lectures', '2015', 'Lecture and presentation on Performance Art and Photo Performance', 'City School of Architecture (partnering with University of the West of England, Bristol, UK) — for 1st year students', 0),
 ('invited_lectures', '2013', 'Talk on "Golden Barrel Man – Performance artwork by Bandu Manamperi"', 'WAR & PEACE – Visual Narratives from contemporary Sri Lanka, Harold Pieris Gallery, Colombo, Sri Lanka', 1),
 ('invited_lectures', '2011', 'Lecture on "The body as Language"', 'Post Graduate Institute of Archaeology (PGIAR), Colombo, Sri Lanka', 2),

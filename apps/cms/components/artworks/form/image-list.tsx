@@ -7,24 +7,17 @@ import { IconArrowLeft, IconPhotoPlus, IconStar, IconX } from "@tabler/icons-rea
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
-/** An image already saved (a URL) or one picked but not yet uploaded (a file). */
 export type ImageItem =
   | { key: string; kind: "saved"; url: string }
   | { key: string; kind: "new"; file: File; preview: string }
 
-// Browsers can't show these, so they'd save as broken images
 const UNSUPPORTED = /\.(heic|heif|tiff?|raw|cr2|nef|dng)$/i
 
 export function imagesFromArtwork(thumbnailPath: string | null, media: string[] | null): ImageItem[] {
-  // The main image is the thumbnail; media may repeat it
   const urls = [...new Set([thumbnailPath, ...(media ?? [])].filter((u): u is string => Boolean(u)))]
   return urls.map((url) => ({ key: url, kind: "saved", url }))
 }
 
-/**
- * One ordered list of a work's images. The first is the main image (shown in
- * lists and on the website); the rest are further views of the same work.
- */
 export function ImageList({ images, onChange, disabled }: { images: ImageItem[]; onChange: (images: ImageItem[]) => void; disabled?: boolean }) {
   const input = useRef<HTMLInputElement>(null)
   const [isDragging, setIsDragging] = useState(false)

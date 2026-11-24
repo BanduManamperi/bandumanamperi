@@ -3,26 +3,13 @@ import Link from "next/link";
 import { StudioFrame } from "@/components/studio-frame";
 import { mailStudio } from "@/lib/studio";
 
-// The landing page. On a wide screen it is a single framed view of the house:
-// two pictures side by side, between the frame's two rows of links. On a
-// phone it is a page of its own: the studio's name, one picture of the place
-// carrying a line about it, the two sides of the studio as a short numbered
-// list to go on to, and the way to visit at the foot.
-
-// Placeholders until the studio is photographed for this page. Give each a
-// `src` to replace it. The site is black and white, so the pictures are shown
-// in grayscale.
-
-/** The doorway sits left of the photograph's middle; this keeps the door centred once the sides are cropped away. */
 const DOORWAY_CENTRE = "object-[38%_50%]";
 
-/** The wide screen's two views: one of a work on the wall, one of the rooms. */
 const VIEWS: { src?: string; alt: string; tone: string; position?: string }[] = [
     { alt: "A work hanging in the studio", tone: "bg-[#d4d4d4]" },
     { src: "/house-doorway.jpg", alt: "White double doors in a curved brick wall, off a tiled veranda", tone: "bg-[#8a8a8a]", position: DOORWAY_CENTRE },
 ];
 
-/** The phone's one picture, under the line about the place. */
 const HERO: { src?: string; alt: string } = {
     src: "/house-doorway.jpg",
     alt: "White double doors in a curved brick wall, off a tiled veranda",
@@ -33,7 +20,6 @@ const SECTIONS = [
     { number: "02", href: "/framing-and-restoration", title: ["Framing", "& restoration"] },
 ];
 
-/** The phone page's small capitals. */
 const caps = "text-[0.8125rem] uppercase leading-snug tracking-[0.06em]";
 
 function ArrowUpRight() {
@@ -60,12 +46,10 @@ function PhoneHome() {
                 </h1>
             </header>
 
-            {/* The picture takes what the screen has left after the name, the list and the foot (about 29rem), up to 26rem, so the page fits one screen on most phones. */}
             <section aria-label="The studio" className="relative h-[clamp(16rem,calc(100svh-29rem),26rem)] shrink-0 overflow-hidden bg-[#8a8a8a] text-white">
                 {HERO.src && (
                     <Image src={HERO.src} alt={HERO.alt} fill loading="eager" fetchPriority="high" className={`object-cover grayscale ${DOORWAY_CENTRE}`} sizes="(min-width: 48rem) 1px, 100vw" />
                 )}
-                {/* A light shade at the top and a deeper one at the foot keep the words readable over any photograph. */}
                 <div aria-hidden="true" className="absolute inset-0 bg-linear-to-b from-black/15 via-transparent to-black/45" />
                 <p className={`absolute right-5 top-6 ${caps} text-white/90`}>Bandaragama, Sri Lanka</p>
                 <div className="absolute inset-x-5 bottom-7">

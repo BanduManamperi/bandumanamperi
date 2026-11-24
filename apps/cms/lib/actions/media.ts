@@ -26,7 +26,6 @@ function transformMedia(media: MediaDB): MediaItem {
 }
 
 export async function getMedia(folder?: string): Promise<MediaItem[]> {
-  // Verify authentication
   const user = await requireAuth()
   
   const supabase = await createClient()
@@ -51,7 +50,6 @@ export async function getMedia(folder?: string): Promise<MediaItem[]> {
 }
 
 export async function getMediaByType(fileType: string): Promise<MediaItem[]> {
-  // Verify authentication
   const user = await requireAuth()
   
   const supabase = await createClient()
@@ -71,7 +69,6 @@ export async function getMediaByType(fileType: string): Promise<MediaItem[]> {
 }
 
 export async function getMediaItem(id: string): Promise<MediaItem | null> {
-  // Verify authentication
   const user = await requireAuth()
   
   const supabase = await createClient()
@@ -95,10 +92,8 @@ export async function getMediaItem(id: string): Promise<MediaItem | null> {
 
 export async function createMedia(media: MediaInsert): Promise<MediaItem> {
   try {
-    // Verify authentication
     const user = await requireAuth()
     
-    // Validate required fields
     if (!media.title || !media.title.trim()) {
       throw new AppError(
         ErrorType.REQUIRED_FIELD,
@@ -165,10 +160,8 @@ export async function createMedia(media: MediaInsert): Promise<MediaItem> {
 
 export async function updateMedia(media: MediaUpdate): Promise<MediaItem> {
   try {
-    // Verify authentication
     const user = await requireAuth()
     
-    // Validate media ID
     if (!media.id) {
       throw new AppError(
         ErrorType.REQUIRED_FIELD,
@@ -199,7 +192,6 @@ export async function updateMedia(media: MediaUpdate): Promise<MediaItem> {
       .single()
 
     if (error) {
-      // Check if media was not found
       if (error.code === "PGRST116") {
         throw new AppError(
           ErrorType.NOT_FOUND,
@@ -229,10 +221,8 @@ export async function updateMedia(media: MediaUpdate): Promise<MediaItem> {
 
 export async function deleteMedia(id: string): Promise<void> {
   try {
-    // Verify authentication
     const user = await requireAuth()
     
-    // Validate media ID
     if (!id || !id.trim()) {
       throw new AppError(
         ErrorType.REQUIRED_FIELD,
@@ -243,7 +233,6 @@ export async function deleteMedia(id: string): Promise<void> {
 
     const supabase = await createClient()
 
-    // Check if media exists and get its file URL for cleanup
     const { data: existingMedia, error: fetchError } = await supabase
       .from("media")
       .select("id, title, file_url")
@@ -266,7 +255,6 @@ export async function deleteMedia(id: string): Promise<void> {
       .eq("user_id", user.id)
 
     if (error) {
-      // Check for foreign key constraint violations
       if (error.code === "23503") {
         throw new AppError(
           ErrorType.CONSTRAINT_VIOLATION,
@@ -279,9 +267,6 @@ export async function deleteMedia(id: string): Promise<void> {
       logError(appError, { operation: "deleteMedia", additionalInfo: { mediaId: id } })
       throw appError
     }
-
-    // TODO: Optionally delete the file from storage
-    // This requires extracting the path from file_url and calling storage.remove()
 
     revalidatePath("/protected/media")
   } catch (error) {

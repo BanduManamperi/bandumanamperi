@@ -30,7 +30,6 @@ function yearSpan(years: string[]): string | null {
     return lo === hi ? `${lo}` : `${lo} to ${hi}`;
 }
 
-// A series as a run of spreads: its name and description first, then each work.
 export default async function SeriesPage({ params }: PageProps) {
     const result = await getSeriesWithWorks((await params).slug);
     if (!result) notFound();

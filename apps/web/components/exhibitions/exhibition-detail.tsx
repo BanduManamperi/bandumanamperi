@@ -2,15 +2,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { Facts, body, caption, heading, textLink, title } from "@/components/sheet/type";
 
-/* ------------------------------------------------------------------ */
-/*  Types                                                               */
-/* ------------------------------------------------------------------ */
-
 export type ExhibitionStatus = "on-view" | "upcoming" | "past";
 
 export interface ExhibitionDetailData {
     title: string;
-    /** This exhibition's spread on /exhibitions. */
     backHref: string;
     status: ExhibitionStatus;
     type: string;
@@ -27,7 +22,6 @@ export interface ExhibitionDetailData {
     curatedBy?: string;
     coverImage?: string;
     coverAlt?: string;
-    /** Installation views and other photographs of the show. */
     images: string[];
     about: string[];
     artist: {
@@ -37,10 +31,6 @@ export interface ExhibitionDetailData {
     };
     timezone?: string;
 }
-
-/* ------------------------------------------------------------------ */
-/*  Formatting helpers                                                  */
-/* ------------------------------------------------------------------ */
 
 const MONTHS = [
     "January", "February", "March", "April", "May", "June",
@@ -106,12 +96,6 @@ const STATUS: Record<ExhibitionStatus, { label: string; dot: string }> = {
     past: { label: "Past", dot: "bg-muted-foreground/50" },
 };
 
-/* ------------------------------------------------------------------ */
-/*  Component                                                           */
-/* ------------------------------------------------------------------ */
-
-// Laid out for a document sheet: the record and cover side by side, then the
-// reading text, then the installation views.
 export function ExhibitionDetail({ exhibition }: { exhibition: ExhibitionDetailData }) {
     const status = STATUS[exhibition.status];
     const showVisitLinks = exhibition.status !== "past";

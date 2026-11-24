@@ -26,7 +26,6 @@ import { toast } from "sonner"
 export function Settings() {
   const [isLoading, setIsLoading] = useState(false)
 
-  // General Settings
   const [generalSettings, setGeneralSettings] = useState({
     siteName: "Rashod korala",
     siteDescription: "Professional Photography & Content Management",
@@ -36,7 +35,6 @@ export function Settings() {
     language: "en",
   })
 
-  // User Profile
   const [profileSettings, setProfileSettings] = useState({
     displayName: "",
     email: "",
@@ -45,7 +43,6 @@ export function Settings() {
     location: "",
   })
 
-  // Security Settings
   const [securitySettings, setSecuritySettings] = useState({
     twoFactorEnabled: false,
     sessionTimeout: "30",
@@ -53,7 +50,6 @@ export function Settings() {
     apiKey: "",
   })
 
-  // Notification Settings
   const [notificationSettings, setNotificationSettings] = useState({
     emailNotifications: true,
     projectUpdates: true,
@@ -62,7 +58,6 @@ export function Settings() {
     weeklyDigest: true,
   })
 
-  // Storage Settings
   const [storageSettings, setStorageSettings] = useState({
     maxFileSize: "10",
     allowedFileTypes: "jpg,jpeg,png,gif,webp,pdf,mp4",
@@ -70,7 +65,6 @@ export function Settings() {
     autoOptimizeImages: true,
   })
 
-  // Appearance Settings
   const [appearanceSettings, setAppearanceSettings] = useState({
     theme: "system",
     accentColor: "blue",
@@ -80,7 +74,6 @@ export function Settings() {
   const handleSave = async (section: string) => {
     setIsLoading(true)
     try {
-      // Simulate API call
       await new Promise((resolve) => setTimeout(resolve, 1000))
       toast.success(`${section} settings saved successfully`)
     } catch (error) {
@@ -135,7 +128,6 @@ export function Settings() {
           </TabsTrigger>
         </TabsList>
 
-        {/* General Settings */}
         <TabsContent value="general" className="space-y-4">
           <Card>
             <CardHeader>
@@ -258,7 +250,6 @@ export function Settings() {
           </Card>
         </TabsContent>
 
-        {/* Profile Settings */}
         <TabsContent value="profile" className="space-y-4">
           <Card>
             <CardHeader>
@@ -345,7 +336,6 @@ export function Settings() {
           </Card>
         </TabsContent>
 
-        {/* Security Settings */}
         <TabsContent value="security" className="space-y-4">
           <Card>
             <CardHeader>
@@ -454,7 +444,6 @@ export function Settings() {
           </Card>
         </TabsContent>
 
-        {/* Notification Settings */}
         <TabsContent value="notifications" className="space-y-4">
           <Card>
             <CardHeader>
@@ -579,7 +568,6 @@ export function Settings() {
           </Card>
         </TabsContent>
 
-        {/* Storage Settings */}
         <TabsContent value="storage" className="space-y-4">
           <Card>
             <CardHeader>
@@ -681,7 +669,6 @@ export function Settings() {
           </Card>
         </TabsContent>
 
-        {/* Appearance Settings */}
         <TabsContent value="appearance" className="space-y-4">
           <Card>
             <CardHeader>
@@ -764,7 +751,6 @@ export function Settings() {
           </Card>
         </TabsContent>
 
-        {/* API Settings */}
         <TabsContent value="api" className="space-y-4">
           <Card>
             <CardHeader>
@@ -832,7 +818,6 @@ export function Settings() {
           </Card>
         </TabsContent>
 
-        {/* Backup Settings */}
         <TabsContent value="backup" className="space-y-4">
           <Card>
             <CardHeader>

@@ -13,7 +13,6 @@ export default async function DashboardLayout({
 }: {
     children: React.ReactNode
 }) {
-    // Verify user is authenticated
     const supabase = await createClient()
     const {
         data: { user },

@@ -1,16 +1,9 @@
--- Exhibition History Schema for Artworks Table
--- This migration adds exhibition tracking functionality to artworks
-
--- Ensure the artworks table has the exhibition_history column
--- This column stores an array of exhibition objects as JSONB
 ALTER TABLE artworks 
 ADD COLUMN IF NOT EXISTS exhibition_history JSONB;
 
--- Create an index on exhibition_history for better query performance
 CREATE INDEX IF NOT EXISTS idx_artworks_exhibition_history 
 ON artworks USING GIN (exhibition_history);
 
--- Function to get all unique exhibitions across artworks
 CREATE OR REPLACE FUNCTION get_all_exhibitions()
 RETURNS TABLE (
   name TEXT,
@@ -57,7 +50,6 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
--- Function to get artworks for a specific exhibition
 CREATE OR REPLACE FUNCTION get_artworks_by_exhibition(
   p_name TEXT,
   p_venue TEXT,
@@ -96,11 +88,9 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
--- Grant execute permissions on the functions
 GRANT EXECUTE ON FUNCTION get_all_exhibitions() TO authenticated;
 GRANT EXECUTE ON FUNCTION get_artworks_by_exhibition(TEXT, TEXT, TEXT) TO authenticated;
 
--- Add comment to document the exhibition_history structure
 COMMENT ON COLUMN artworks.exhibition_history IS 
 'JSONB array storing exhibition history. Each exhibition object contains:
 - name: Exhibition name (required)
@@ -114,40 +104,3 @@ COMMENT ON COLUMN artworks.exhibition_history IS
 - otherArtists: Comma-separated list of other artists (nullable, required for group exhibitions)
 
 Note: All exhibition images are stored in the "exhibitions" storage bucket, not the "artworks" bucket.';
-
--- Example of exhibition_history structure (for reference):
-/*
-[
-  {
-    "name": "Solo Show 2024",
-    "venue": "Gallery XYZ, New York",
-    "about": "A retrospective of recent works",
-    "curator": "Jane Doe",
-    "dates": "Jan 15 - Feb 28, 2024",
-    "coverImage": "cover-1234567890.jpg",
-    "exhibitionImages": [
-      "img-1234567890-0.jpg",
-      "img-1234567890-1.jpg"
-    ],
-    "type": "solo",
-    "otherArtists": null
-  },
-  {
-    "name": "Group Exhibition",
-    "venue": "Art Space",
-    "about": "Contemporary art showcase",
-    "curator": "John Smith",
-    "dates": "March 1-31, 2024",
-    "coverImage": "cover-1234567891.jpg",
-    "exhibitionImages": [
-      "img-1234567891-0.jpg"
-    ],
-    "type": "group",
-    "otherArtists": "Artist A, Artist B, Artist C"
-  }
-]
-
-Note: All paths reference files in the "exhibitions" storage bucket.
-Access via: supabase.storage.from("exhibitions").getPublicUrl(path)
-*/
-

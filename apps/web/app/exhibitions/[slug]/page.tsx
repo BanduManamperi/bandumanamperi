@@ -20,17 +20,14 @@ function mapExhibition(ex: Exhibition): ExhibitionDetailData {
         ex.type === "solo" ? "Solo Exhibition" :
         ex.type === "group" ? "Group Exhibition" : "Online Exhibition";
 
-    // Venue field may encode "Venue Name · Street Address"
     const venueParts = ex.venue.split(" · ");
     const venue = venueParts[0]?.trim() ?? ex.venue;
     const address = venueParts[1]?.trim() ?? "";
 
-    // Split about text into paragraphs (double-newline or single-newline)
     const aboutParagraphs = ex.about
         ? ex.about.split(/\n\n|\n/).map(p => p.trim()).filter(Boolean)
         : [];
 
-    // Reception from startTime/endTime if they exist
     const reception =
         ex.startTime && ex.endTime
             ? { date: ex.startDate, start: ex.startTime, end: ex.endTime }

@@ -11,8 +11,6 @@ function formatDate(iso: string) {
     return new Date(y, m - 1, d).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 }
 
-// The blog as a journal: entries listed newest first, filterable by category.
-// Entries don't link anywhere yet because individual post pages don't exist.
 export function Journal({ posts }: { posts: BlogPost[] }) {
     const [category, setCategory] = useState("all");
     const categories = ["all", ...new Set(posts.map((p) => p.category))];

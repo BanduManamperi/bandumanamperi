@@ -89,7 +89,6 @@ export default async function PageDetail({
     notFound()
   }
 
-  // Render based on content type
   return (
     <div className="container mx-auto py-8 px-4">
       <article className="prose prose-lg dark:prose-invert mx-auto">
@@ -119,7 +118,6 @@ export default async function PageDetail({
 
         {page.contentType === "markdown" && (
           <div className="markdown-content">
-            {/* Markdown is pre-rendered in the content */}
             <div dangerouslySetInnerHTML={{ __html: page.content }} />
           </div>
         )}
@@ -132,7 +130,6 @@ export default async function PageDetail({
           </div>
         )}
 
-        {/* Display file download links */}
         <footer className="mt-12 pt-8 border-t">
           <h3 className="text-lg font-semibold mb-4">Download Page Content</h3>
           <div className="flex gap-4">

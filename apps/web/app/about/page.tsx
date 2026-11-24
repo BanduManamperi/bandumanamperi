@@ -11,7 +11,6 @@ export const metadata: Metadata = {
     description: "About Bandu Manamperi: biography, artistic practice, and curriculum vitae",
 };
 
-// The artist's biography, as supplied by the studio. Set as a reading page.
 const biography = [
     "Bandu Manamperi is an artist whose work transcends traditional boundaries to explore themes of identity, conflict, and the complexities of human nature, making a significant mark on the global art scene. His multifaceted approach to art, which incorporates performances, drawings, and installations, challenges viewers to confront their perceptions and engage in a deeper dialogue with the subject matter.",
     "Drawing from his own experiences and cultural heritage, Manamperi's pieces offer a poignant reflection on the societal and personal impacts of political turmoil. His work serves as both a mirror reflecting societal issues and a bridge connecting diverse audiences through the universal language of creativity and emotion.",

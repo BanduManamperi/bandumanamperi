@@ -21,7 +21,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
-import { SeriesPicker, type SeriesPick } from "@/components/artworks/form/series-picker"
+import { SeriesPicker, type SeriesOption, type SeriesPick } from "@/components/artworks/form/series-picker"
 import { cn } from "@/lib/utils"
 
 const UNCHANGED = "unchanged"
@@ -30,7 +30,6 @@ function thumb(a: Artwork) {
   return a.thumbnailPath || a.media?.[0] || null
 }
 
-/** Set shared details on many works; blank fields are left as they are. */
 function EditDetailsDialog({ open, onOpenChange, works, onDone }: { open: boolean; onOpenChange: (o: boolean) => void; works: Artwork[]; onDone: () => void }) {
   const [form, setForm] = useState({ year: "", medium: "", category: "", description: "" })
   const [status, setStatus] = useState<string>(UNCHANGED)
@@ -133,8 +132,7 @@ function EditDetailsDialog({ open, onOpenChange, works, onDone }: { open: boolea
   )
 }
 
-/** Put works into a series (numbered in list order if wanted), or take them out. */
-function SeriesDialog({ open, onOpenChange, works, onDone }: { open: boolean; onOpenChange: (o: boolean) => void; works: Artwork[]; onDone: () => void }) {
+function SeriesDialog({ open, onOpenChange, works, series, onDone }: { open: boolean; onOpenChange: (o: boolean) => void; works: Artwork[]; series: SeriesOption[]; onDone: () => void }) {
   const [pick, setPick] = useState<SeriesPick>({ seriesId: null, seriesNumber: null })
   const [numberThem, setNumberThem] = useState(true)
   const [isSaving, setIsSaving] = useState(false)
@@ -170,7 +168,7 @@ function SeriesDialog({ open, onOpenChange, works, onDone }: { open: boolean; on
           <DialogTitle>Series for {works.length} works</DialogTitle>
           <DialogDescription>Works already in another series move to the one you choose.</DialogDescription>
         </DialogHeader>
-        <SeriesPicker value={pick} onChange={(v) => setPick({ ...v, seriesNumber: null })} disabled={isSaving} />
+        <SeriesPicker initialSeries={series} value={pick} onChange={(v) => setPick({ ...v, seriesNumber: null })} disabled={isSaving} />
         <label className="flex items-center gap-2 text-sm">
           <Checkbox checked={numberThem} onCheckedChange={(v) => setNumberThem(v === true)} />
           Number them in list order, after the works already in the series
@@ -199,7 +197,6 @@ function SeriesDialog({ open, onOpenChange, works, onDone }: { open: boolean; on
 
 type RelateKind = "edition" | "version" | "series"
 
-/** Choose an original among the selection and link the rest to it. */
 function RelateDialog({ open, onOpenChange, works, onDone }: { open: boolean; onOpenChange: (o: boolean) => void; works: Artwork[]; onDone: () => void }) {
   const [originalId, setOriginalId] = useState<string | null>(null)
   const [kind, setKind] = useState<RelateKind>("series")
@@ -299,8 +296,7 @@ function RelateDialog({ open, onOpenChange, works, onDone }: { open: boolean; on
   )
 }
 
-/** The bar shown while works are selected in the list. */
-export function BulkActions({ selected, onClear, onDone }: { selected: Artwork[]; onClear: () => void; onDone: () => void }) {
+export function BulkActions({ selected, series, onClear, onDone }: { selected: Artwork[]; series: SeriesOption[]; onClear: () => void; onDone: () => void }) {
   const [dialog, setDialog] = useState<"details" | "series" | "relate" | null>(null)
   if (selected.length === 0) return null
 
@@ -323,7 +319,7 @@ export function BulkActions({ selected, onClear, onDone }: { selected: Artwork[]
       </div>
 
       <EditDetailsDialog open={dialog === "details"} onOpenChange={(o) => setDialog(o ? "details" : null)} works={selected} onDone={onDone} />
-      <SeriesDialog open={dialog === "series"} onOpenChange={(o) => setDialog(o ? "series" : null)} works={selected} onDone={onDone} />
+      <SeriesDialog open={dialog === "series"} onOpenChange={(o) => setDialog(o ? "series" : null)} works={selected} series={series} onDone={onDone} />
       <RelateDialog open={dialog === "relate"} onOpenChange={(o) => setDialog(o ? "relate" : null)} works={selected} onDone={onDone} />
     </>
   )

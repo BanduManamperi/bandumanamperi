@@ -10,7 +10,6 @@ const categories = [
     {
         title: "Paintings and Drawings",
         description: "Paintings, mixed media, and works on paper",
-        // Works for sale live on the studio site.
         link: studioUrl("/paintings-and-drawings"),
         external: true,
         image: "/JBP06256.jpg",
@@ -35,7 +34,6 @@ export function WorkSection({ index = 2, headingLevel = "h2" }: { index?: number
             <div className="h-full">
                 <div className="grid min-h-full grid-cols-1 gap-y-8 py-6 lg:grid-cols-12 lg:gap-x-[clamp(1.5rem,3vw,3.5rem)] lg:py-8">
 
-                    {/* Left page: contents */}
                     <div className="flex min-w-0 flex-col lg:col-span-5 lg:h-full xl:col-span-4">
                         <Heading
                             className="font-display text-[clamp(3rem,4.8vw,6rem)] font-light leading-[0.95] tracking-[-0.02em] text-foreground"
@@ -87,7 +85,6 @@ export function WorkSection({ index = 2, headingLevel = "h2" }: { index?: number
                         </ul>
                     </div>
 
-                    {/* Right page: the selected discipline */}
                     <figure className={rightPageBleed}>
                         <div className="relative aspect-[3/2] w-full overflow-hidden bg-[var(--sheet-rule)] lg:aspect-auto lg:flex-1">
                             {categories.map((cat, i) => (

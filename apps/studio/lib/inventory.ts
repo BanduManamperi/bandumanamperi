@@ -11,7 +11,6 @@ export type Offer = {
     id: string;
     slug: string;
     href: string;
-    /** Stable catalogue number, oldest entry first. */
     number: number;
     label: string;
     title: string;
@@ -65,9 +64,8 @@ function db() {
     return createClient(url, key);
 }
 
-function publicNote(value: string | null): string | null {
+function withoutCollectorName(value: string | null): string | null {
     if (!value) return null;
-    // Some sold records store a collector attribution in the description. That stays in the CMS.
     if (/^collector\s*name\b/i.test(value)) return null;
     return value;
 }
@@ -89,11 +87,6 @@ function formatDimensions(r: ArtworkRow): string | null {
     return `${sides.join(" × ")} ${r.unit ?? "cm"}`;
 }
 
-/**
- * Published works the studio can offer or has sold.
- * Not-for-sale, on loan, and private-collection works stay out of the room.
- * Price is optional: a work can be listed with a figure, as price on request, or with no price.
- */
 export const getInventory = cache(async (): Promise<Offer[]> => {
     const supabase = db();
     const { data, error } = await supabase
@@ -134,7 +127,7 @@ export const getInventory = cache(async (): Promise<Offer[]> => {
             materials: clean(r.materials),
             series: clean(r.series),
             dimensions: formatDimensions(r),
-            description: publicNote(clean(r.description)),
+            description: withoutCollectorName(clean(r.description)),
             images: paths.map(publicUrl),
             availability,
             price: money(r.price),
@@ -152,7 +145,6 @@ export const getInventory = cache(async (): Promise<Offer[]> => {
         });
 });
 
-/** A work and the catalogue it sits in, for the viewing room's index. */
 export async function getRoom(slug: string) {
     const catalogue = await getInventory();
     const work = catalogue.find((entry) => entry.slug === slug || entry.id === slug);

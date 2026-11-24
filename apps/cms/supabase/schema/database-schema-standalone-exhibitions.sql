@@ -1,4 +1,3 @@
--- Standalone exhibitions (upcoming shows without linked artworks yet)
 CREATE TABLE IF NOT EXISTS standalone_exhibitions (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   name TEXT NOT NULL,

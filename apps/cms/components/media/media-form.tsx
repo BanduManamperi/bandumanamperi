@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { createClient } from "@/lib/supabase/client"
@@ -47,63 +47,55 @@ const getFileType = (mimeType: string): string => {
   return "other"
 }
 
+function mediaFormData(editingMedia: MediaItem | null): MediaInsert {
+  if (!editingMedia) {
+    return {
+      title: "",
+      description: "",
+      fileUrl: "",
+      fileType: "image",
+      fileSize: null,
+      mimeType: null,
+      altText: "",
+      tags: [],
+      folder: "",
+      featured: false,
+    }
+  }
+  return {
+    title: editingMedia.title,
+    description: editingMedia.description || "",
+    fileUrl: editingMedia.fileUrl,
+    fileType: editingMedia.fileType,
+    fileSize: editingMedia.fileSize,
+    mimeType: editingMedia.mimeType,
+    altText: editingMedia.altText || "",
+    tags: editingMedia.tags || [],
+    folder: editingMedia.folder || "",
+    featured: editingMedia.featured,
+  }
+}
+
 export function MediaForm({ isOpen, onClose, editingMedia }: MediaFormProps) {
   const router = useRouter()
   const supabase = createClient()
   const isEditing = !!editingMedia
 
-  const [formData, setFormData] = useState<MediaInsert>({
-    title: "",
-    description: "",
-    fileUrl: "",
-    fileType: "image",
-    fileSize: null,
-    mimeType: null,
-    altText: "",
-    tags: [],
-    folder: "",
-    featured: false,
-  })
+  const [formData, setFormData] = useState<MediaInsert>(() => mediaFormData(editingMedia))
 
   const [isLoading, setIsLoading] = useState(false)
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null)
+  const [previewUrl, setPreviewUrl] = useState<string | null>(editingMedia?.fileType === "image" ? editingMedia.fileUrl : null)
   const [tagInput, setTagInput] = useState("")
 
-  useEffect(() => {
-    if (editingMedia) {
-      setFormData({
-        title: editingMedia.title,
-        description: editingMedia.description || "",
-        fileUrl: editingMedia.fileUrl,
-        fileType: editingMedia.fileType,
-        fileSize: editingMedia.fileSize,
-        mimeType: editingMedia.mimeType,
-        altText: editingMedia.altText || "",
-        tags: editingMedia.tags || [],
-        folder: editingMedia.folder || "",
-        featured: editingMedia.featured,
-      })
-      setSelectedFile(null)
-      setPreviewUrl(editingMedia.fileType === "image" ? editingMedia.fileUrl : null)
-    } else {
-      setFormData({
-        title: "",
-        description: "",
-        fileUrl: "",
-        fileType: "image",
-        fileSize: null,
-        mimeType: null,
-        altText: "",
-        tags: [],
-        folder: "",
-        featured: false,
-      })
-      setSelectedFile(null)
-      setPreviewUrl(null)
-    }
+  const [resetFor, setResetFor] = useState({ editingMedia, isOpen })
+  if (resetFor.editingMedia !== editingMedia || resetFor.isOpen !== isOpen) {
+    setResetFor({ editingMedia, isOpen })
+    setFormData(mediaFormData(editingMedia))
+    setSelectedFile(null)
+    setPreviewUrl(editingMedia?.fileType === "image" ? editingMedia.fileUrl : null)
     setTagInput("")
-  }, [editingMedia, isOpen])
+  }
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -155,10 +147,8 @@ export function MediaForm({ isOpen, onClose, editingMedia }: MediaFormProps) {
     try {
       let fileUrl = formData.fileUrl
 
-      // Upload file if new file is selected
       if (selectedFile) {
         const uniqueName = generateUniqueName(selectedFile)
-        // Use folder path if specified, otherwise upload to root
         const filePath = formData.folder ? `${formData.folder}/${uniqueName}` : uniqueName
         
         const { error: uploadError } = await supabase.storage

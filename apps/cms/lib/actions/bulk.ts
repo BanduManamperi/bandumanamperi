@@ -13,7 +13,6 @@ function revalidateArtworks() {
   revalidatePath("/api/artworks")
 }
 
-/** Fields that can be set on many works at once. Undefined means "leave as it is". */
 export type BulkDetails = {
   year?: string | null
   medium?: string | null
@@ -23,7 +22,6 @@ export type BulkDetails = {
   availability?: ArtworkAvailability
 }
 
-/** Set the same details on every selected work. */
 export async function bulkUpdateDetails(ids: string[], details: BulkDetails): Promise<void> {
   await requireAuth()
   if (ids.length === 0) return
@@ -44,10 +42,6 @@ export async function bulkUpdateDetails(ids: string[], details: BulkDetails): Pr
   revalidateArtworks()
 }
 
-/**
- * Link selected works to one original as editions, versions, or fellow works
- * in a series. Numbers follow the order given, after any already in use.
- */
 export async function bulkRelate(
   originalId: string,
   otherIds: string[],
@@ -79,7 +73,6 @@ export async function bulkRelate(
     }
 
     if (kind === "edition" || kind === "version") {
-      // A work that has editions of its own can't become someone else's edition
       const { data: parents } = await supabase.from("artworks").select("parent_artwork_id").in("parent_artwork_id", others)
       if (parents && parents.length > 0) {
         throw new AppError(
@@ -95,7 +88,6 @@ export async function bulkRelate(
         .eq("parent_artwork_id", originalId)
         .eq("relation_type", kind)
         .not("id", "in", `(${others.join(",")})`)
-      // The original counts as no. 1
       let next = Math.max(1, ...(existing ?? []).map((r) => r.relation_number ?? 1)) + 1
 
       for (const id of others) {
@@ -110,7 +102,6 @@ export async function bulkRelate(
         if (sizeError) throw parseSupabaseError(sizeError, "update", "Artwork")
       }
     } else {
-      // Series: the original's series, or a new one named after it, original first
       let seriesId = original.series_id as string | null
       if (!seriesId) seriesId = (await createSeries({ name: (original.title ?? "Untitled").trim() })).id
       if (original.series_id !== seriesId || original.series_number == null) {
@@ -133,7 +124,6 @@ export async function bulkRelate(
   }
 }
 
-/** Undo bulkRelate for the selected works: they become independent again. */
 export async function bulkUnrelate(ids: string[]): Promise<void> {
   await requireAuth()
   if (ids.length === 0) return

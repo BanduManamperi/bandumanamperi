@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState } from "react"
 import { IconDotsVertical, IconEdit, IconEye, IconFileText, IconPlus, IconRefresh, IconTrash } from "@tabler/icons-react"
 import { toast } from "sonner"
 import { useRouter } from "next/navigation"
@@ -51,9 +51,11 @@ export function Blogs({ initialBlogs }: BlogsProps) {
   const [isRefreshing, setIsRefreshing] = useState(false)
   const [statusFilter, setStatusFilter] = useState<string>("all")
 
-  useEffect(() => {
+  const [prevInitialBlogs, setPrevInitialBlogs] = useState(initialBlogs)
+  if (initialBlogs !== prevInitialBlogs) {
+    setPrevInitialBlogs(initialBlogs)
     setBlogs(initialBlogs)
-  }, [initialBlogs])
+  }
 
   const filteredBlogs = statusFilter === "all"
     ? blogs

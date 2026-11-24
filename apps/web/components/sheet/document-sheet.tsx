@@ -1,31 +1,18 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React, { useCallback } from "react";
 import { SheetHeader } from "./sheet-header";
 
 type DocumentSheetProps = {
-    /** Anchor id when the sheet sits in a row of panels. */
     id?: string;
-    /**
-     * When the sheet sits beside spreads, hand the wheel back to the pager at
-     * the top and bottom so the reader can keep turning pages. Off for
-     * standalone pages, where overscrolling up would otherwise jump home.
-     */
     handoff?: boolean;
     children: React.ReactNode;
 };
 
-// A long sheet for reading pages (CV, archive, exhibition records). Same paper
-// and running head as a spread, but the paper scrolls vertically inside the
-// frame instead of turning sideways, so the running head stays in view.
 export function DocumentSheet({ id, handoff = false, children }: DocumentSheetProps) {
-    const ref = useRef<HTMLDivElement>(null);
-
     // A native listener, so stopPropagation reliably beats the pager's own
     // wheel listener on an ancestor.
-    useEffect(() => {
-        const el = ref.current;
-        if (!el) return;
+    const ref = useCallback((el: HTMLDivElement) => {
         const onWheel = (e: WheelEvent) => {
             if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
             if (!handoff) {

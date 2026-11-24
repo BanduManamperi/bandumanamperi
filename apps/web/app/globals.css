@@ -46,8 +46,6 @@
   --radius-xl: calc(var(--radius) + 4px);
 }
 
-/* The page-turn hint's two motions: a fingertip drawn from right to left, and
-   the forward arrow key pressed. */
 @theme {
   --animate-swipe-hint: swipe-hint 1.8s ease-in-out infinite;
   --animate-key-press: key-press 1.8s ease-in-out infinite;
@@ -123,7 +121,6 @@
   --sidebar-ring: oklch(0.708 0 0);
   --bottom-nav-height: 0px;
 
-  /* Monograph spread: an ash sheet on a cool grey ground */
   --stage: #1f1f1f;
   --sheet: #ececec;
   --sheet-ink: #1c1c1c;
@@ -133,7 +130,6 @@
 }
 
 .dark {
-  /* The sheet stays a light ash in dark mode; only the ground around it darkens */
   --stage: #1f1f1f;
   --sheet: #e2e2e2;
   --background: oklch(0.145 0 0);
@@ -178,7 +174,6 @@
   }
 }
 
-/* Scroll-snap only on touch devices — desktop uses the JS rAF animation */
 @media (pointer: coarse) {
   #main-scroll {
     scroll-snap-type: x mandatory;
@@ -189,15 +184,10 @@
   }
 }
 
-/* Hint the compositor that this element's scroll position changes often, so
-   the programmatic horizontal scroll stays on the fast path. */
 #main-scroll {
   will-change: scroll-position;
 }
 
-/* Skip the layout/paint cost of panels that are scrolled offscreen. The
-   reserved intrinsic size keeps the horizontal scroll math (scrollWidth /
-   panel offsets) correct while the contents aren't rendered. */
 @media (pointer: fine) {
   [data-panel] {
     content-visibility: auto;
@@ -205,12 +195,10 @@
   }
 }
 
-/* Hide scrollbar on horizontal scroll container */
 .overflow-x-auto::-webkit-scrollbar {
   display: none;
 }
 
-/* Intro Animation Styles */
 @keyframes intro-fade {
   0% {
     opacity: 0;
@@ -296,8 +284,6 @@
   opacity: 0;
 }
 
-/* Inside a sheet, re-point the theme tokens so existing components render as
-   ink on paper whatever the site theme is. */
 [data-sheet] {
   --background: var(--sheet);
   --foreground: var(--sheet-ink);

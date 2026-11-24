@@ -15,7 +15,6 @@ import { useSyncExternalStore } from "react";
 const ThemeSwitcher = () => {
   const { theme, setTheme } = useTheme();
 
-  // false on the server, true in the browser: the theme is only known client-side
   const mounted = useSyncExternalStore(
     () => () => {},
     () => true,

@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useCallback, useState } from "react"
 import Image from "next/image"
 import { IconCalendar, IconMapPin, IconRuler, IconTag, IconEye, IconLink, IconPalette } from "@tabler/icons-react"
 import { Badge } from "@/components/ui/badge"
@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import type { Artwork } from "@/lib/types/artwork"
 import { incrementArtworkViews } from "@/lib/actions/artworks"
-import { useEffect } from "react"
 
 interface ArtworkDetailProps {
     artwork: Artwork
@@ -18,8 +17,7 @@ export function ArtworkDetail({ artwork }: ArtworkDetailProps) {
     const [selectedImageIndex, setSelectedImageIndex] = useState(0)
     const [isLoading, setIsLoading] = useState(true)
 
-    // Track view on mount
-    useEffect(() => {
+    const trackView = useCallback(() => {
         incrementArtworkViews(artwork.id).catch(console.error)
     }, [artwork.id])
 
@@ -51,10 +49,9 @@ export function ArtworkDetail({ artwork }: ArtworkDetailProps) {
     }
 
     return (
-        <div className="min-h-screen bg-background">
+        <div ref={trackView} className="min-h-screen bg-background">
             <div className="container mx-auto px-4 py-8 max-w-7xl">
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                    {/* Image Gallery */}
                     <div className="space-y-4">
                         {displayImage ? (
                             <div className="relative aspect-square w-full rounded-lg overflow-hidden bg-muted">
@@ -78,7 +75,6 @@ export function ArtworkDetail({ artwork }: ArtworkDetailProps) {
                             </div>
                         )}
 
-                        {/* Thumbnail Gallery */}
                         {images.length > 1 && (
                             <div className="grid grid-cols-4 gap-2">
                                 {images.map((image, index) => (
@@ -105,7 +101,6 @@ export function ArtworkDetail({ artwork }: ArtworkDetailProps) {
                         )}
                     </div>
 
-                    {/* Artwork Details */}
                     <div className="space-y-6">
                         <div>
                             <h1 className="text-4xl font-bold mb-2">{artwork.title || "Untitled"}</h1>
@@ -126,7 +121,6 @@ export function ArtworkDetail({ artwork }: ArtworkDetailProps) {
                             </div>
                         )}
 
-                        {/* Details Grid */}
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             {artwork.category && (
                                 <Card>
@@ -203,7 +197,6 @@ export function ArtworkDetail({ artwork }: ArtworkDetailProps) {
                             )}
                         </div>
 
-                        {/* Tags */}
                         {artwork.tags && artwork.tags.length > 0 && (
                             <div>
                                 <h3 className="text-sm font-semibold mb-2 flex items-center gap-2">
@@ -220,7 +213,6 @@ export function ArtworkDetail({ artwork }: ArtworkDetailProps) {
                             </div>
                         )}
 
-                        {/* Additional Information */}
                         {(artwork.materials || artwork.technique || artwork.artistNotes) && (
                             <div className="space-y-4">
                                 {artwork.materials && (
@@ -246,7 +238,6 @@ export function ArtworkDetail({ artwork }: ArtworkDetailProps) {
                             </div>
                         )}
 
-                        {/* Exhibition History */}
                         {artwork.exhibitionHistory && artwork.exhibitionHistory.length > 0 && (
                             <div>
                                 <h3 className="text-sm font-semibold mb-2">Exhibition History</h3>
@@ -266,7 +257,6 @@ export function ArtworkDetail({ artwork }: ArtworkDetailProps) {
                             </div>
                         )}
 
-                        {/* Actions */}
                         <div className="flex gap-4 pt-4">
                             {artwork.link && (
                                 <Button asChild variant="outline">
@@ -282,7 +272,6 @@ export function ArtworkDetail({ artwork }: ArtworkDetailProps) {
                             </div>
                         </div>
 
-                        {/* Availability Badge */}
                         <div>
                             <Badge
                                 variant={

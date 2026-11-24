@@ -1,7 +1,3 @@
-// Tiny client-side store so the bottom nav can reflect (and drive) the panel
-// that HorizontalScroll is currently showing, without prop-drilling across the
-// layout (Navbar is a sibling of HorizontalScroll, not a child).
-
 type Listener = () => void
 
 let activePanelId: string | null = null
@@ -19,7 +15,6 @@ export function getActivePanelId(): string | null {
     return activePanelId
 }
 
-// Stable server snapshot for useSyncExternalStore (no active panel during SSR).
 export function getServerActivePanelId(): null {
     return null
 }

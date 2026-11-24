@@ -1,4 +1,3 @@
--- Add structured schedule fields to standalone exhibitions
 ALTER TABLE standalone_exhibitions
   ADD COLUMN IF NOT EXISTS start_date DATE,
   ADD COLUMN IF NOT EXISTS end_date DATE,

@@ -64,7 +64,6 @@ export function ArtworkPreview({ artwork, open, onOpenChange }: ArtworkPreviewPr
                 </DialogHeader>
 
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-4">
-                    {/* Image Gallery */}
                     <div className="space-y-4">
                         {displayImage ? (
                             <div className="relative aspect-square w-full rounded-lg overflow-hidden bg-muted">
@@ -82,7 +81,6 @@ export function ArtworkPreview({ artwork, open, onOpenChange }: ArtworkPreviewPr
                             </div>
                         )}
 
-                        {/* Thumbnail Gallery */}
                         {images.length > 1 && (
                             <div className="grid grid-cols-4 gap-2">
                                 {images.map((image, index) => (
@@ -106,7 +104,6 @@ export function ArtworkPreview({ artwork, open, onOpenChange }: ArtworkPreviewPr
                         )}
                     </div>
 
-                    {/* Artwork Details */}
                     <div className="space-y-4">
                         {artwork.series && (
                             <Badge variant="outline">{artwork.series}</Badge>
@@ -119,7 +116,6 @@ export function ArtworkPreview({ artwork, open, onOpenChange }: ArtworkPreviewPr
                             </div>
                         )}
 
-                        {/* Details Grid */}
                         <div className="grid grid-cols-2 gap-3">
                             {artwork.category && (
                                 <Card>
@@ -196,7 +192,6 @@ export function ArtworkPreview({ artwork, open, onOpenChange }: ArtworkPreviewPr
                             )}
                         </div>
 
-                        {/* Tags */}
                         {artwork.tags && artwork.tags.length > 0 && (
                             <div>
                                 <h3 className="text-sm font-semibold mb-2 flex items-center gap-2">
@@ -213,7 +208,6 @@ export function ArtworkPreview({ artwork, open, onOpenChange }: ArtworkPreviewPr
                             </div>
                         )}
 
-                        {/* Additional Information */}
                         {(artwork.materials || artwork.technique || artwork.artistNotes) && (
                             <div className="space-y-3">
                                 {artwork.materials && (
@@ -239,7 +233,6 @@ export function ArtworkPreview({ artwork, open, onOpenChange }: ArtworkPreviewPr
                             </div>
                         )}
 
-                        {/* Exhibition History */}
                         {artwork.exhibitionHistory && artwork.exhibitionHistory.length > 0 && (
                             <div>
                                 <h3 className="text-sm font-semibold mb-2">Exhibition History</h3>
@@ -259,7 +252,6 @@ export function ArtworkPreview({ artwork, open, onOpenChange }: ArtworkPreviewPr
                             </div>
                         )}
 
-                        {/* Actions */}
                         <div className="flex gap-4 pt-4 border-t">
                             {artwork.slug && artwork.status === "published" && (
                                 <Button asChild variant="outline" size="sm">
@@ -283,7 +275,6 @@ export function ArtworkPreview({ artwork, open, onOpenChange }: ArtworkPreviewPr
                             </div>
                         </div>
 
-                        {/* Availability Badge */}
                         <div>
                             <Badge
                                 variant={

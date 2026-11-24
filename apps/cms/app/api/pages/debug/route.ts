@@ -5,7 +5,6 @@ export async function GET() {
   try {
     const supabase = await createClient()
 
-    // Get all pages (regardless of status) for debugging
     const { data: allPages, error } = await supabase
       .from("pages")
       .select("id, title, slug, status, created_at")

@@ -1,6 +1,5 @@
 export type BlogStatus = "draft" | "published" | "archived"
 
-// Database schema (snake_case)
 export interface BlogDB {
   id: string
   user_id: string
@@ -22,7 +21,6 @@ export interface BlogDB {
   updated_at: string
 }
 
-// Application type (camelCase)
 export interface Blog {
   id: string
   userId: string

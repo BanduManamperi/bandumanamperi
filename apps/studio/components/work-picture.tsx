@@ -4,10 +4,6 @@ import { useState } from "react";
 import Image from "next/image";
 import { ZoomLightbox } from "@/components/zoom-lightbox";
 
-// The work itself, never cropped, in a box cut to the photograph's own
-// proportions so its edges are the picture's edges. When it has several
-// views a switcher sits underneath, outside the box, so it never takes room
-// from the picture. Click to inspect it full screen.
 export function WorkPicture({
     images,
     title,
@@ -16,7 +12,6 @@ export function WorkPicture({
 }: {
     images: string[];
     title: string;
-    /** The first photograph's width over its height. */
     ratio: number;
     sizes?: string;
 }) {

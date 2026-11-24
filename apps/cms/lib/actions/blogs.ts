@@ -39,7 +39,6 @@ function slugify(text: string): string {
 }
 
 export async function getBlogs(status?: string): Promise<Blog[]> {
-  // Verify authentication
   const user = await requireAuth()
   
   const supabase = await createClient()
@@ -92,7 +91,6 @@ export async function getBlog(id: string): Promise<Blog | null> {
 }
 
 export async function getBlogBySlug(slug: string): Promise<Blog | null> {
-  // Verify authentication
   const user = await requireAuth()
   
   const supabase = await createClient()
@@ -116,10 +114,8 @@ export async function getBlogBySlug(slug: string): Promise<Blog | null> {
 
 export async function createBlog(blog: BlogInsert): Promise<Blog> {
   try {
-    // Verify authentication
     const user = await requireAuth()
     
-    // Validate required fields
     if (!blog.title || !blog.title.trim()) {
       throw new AppError(
         ErrorType.REQUIRED_FIELD,
@@ -140,7 +136,6 @@ export async function createBlog(blog: BlogInsert): Promise<Blog> {
 
     const slug = blog.slug || slugify(blog.title)
 
-    // Validate slug format
     const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
     if (!slugPattern.test(slug)) {
       throw new AppError(
@@ -173,7 +168,6 @@ export async function createBlog(blog: BlogInsert): Promise<Blog> {
       .single()
 
     if (error) {
-      // Check for duplicate slug error
       if (error.code === "23505" && error.message?.includes("slug")) {
         throw new AppError(
           ErrorType.DUPLICATE_ENTRY,
@@ -203,10 +197,8 @@ export async function createBlog(blog: BlogInsert): Promise<Blog> {
 
 export async function updateBlog(blog: BlogUpdate): Promise<Blog> {
   try {
-    // Verify authentication
     const user = await requireAuth()
     
-    // Validate blog ID
     if (!blog.id) {
       throw new AppError(
         ErrorType.REQUIRED_FIELD,
@@ -215,7 +207,6 @@ export async function updateBlog(blog: BlogUpdate): Promise<Blog> {
       )
     }
 
-    // Validate slug if provided
     if (blog.slug) {
       const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
       if (!slugPattern.test(blog.slug)) {
@@ -272,7 +263,6 @@ export async function updateBlog(blog: BlogUpdate): Promise<Blog> {
       .single()
 
     if (error) {
-      // Check for duplicate slug error
       if (error.code === "23505" && error.message?.includes("slug")) {
         throw new AppError(
           ErrorType.DUPLICATE_ENTRY,
@@ -281,7 +271,6 @@ export async function updateBlog(blog: BlogUpdate): Promise<Blog> {
         )
       }
 
-      // Check if blog was not found
       if (error.code === "PGRST116") {
         throw new AppError(
           ErrorType.NOT_FOUND,
@@ -311,10 +300,8 @@ export async function updateBlog(blog: BlogUpdate): Promise<Blog> {
 
 export async function deleteBlog(id: string): Promise<void> {
   try {
-    // Verify authentication
     const user = await requireAuth()
     
-    // Validate blog ID
     if (!id || !id.trim()) {
       throw new AppError(
         ErrorType.REQUIRED_FIELD,
@@ -325,7 +312,6 @@ export async function deleteBlog(id: string): Promise<void> {
 
     const supabase = await createClient()
 
-    // Check if blog exists
     const { data: existingBlog, error: fetchError } = await supabase
       .from("blogs")
       .select("id, title")
@@ -348,7 +334,6 @@ export async function deleteBlog(id: string): Promise<void> {
       .eq("user_id", user.id)
 
     if (error) {
-      // Check for foreign key constraint violations
       if (error.code === "23503") {
         throw new AppError(
           ErrorType.CONSTRAINT_VIOLATION,

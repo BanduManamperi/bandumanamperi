@@ -3,7 +3,6 @@ import { verifyApiAuth } from "@/lib/auth/verify-auth"
 
 export async function POST(request: NextRequest) {
   try {
-    // Verify authentication
     const { user, error: authError } = await verifyApiAuth(request)
     if (authError || !user) {
       return NextResponse.json(
@@ -30,7 +29,6 @@ export async function POST(request: NextRequest) {
       caseStudyUrl,
     } = body
 
-    // Check if OpenAI API key is configured
     const apiKey = process.env.OPENAI_API_KEY
     if (!apiKey) {
       return NextResponse.json(
@@ -39,7 +37,6 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Build comprehensive prompt
     const systemPrompt = `You are a professional portfolio content writer. Generate comprehensive, engaging content for project portfolios based on user-provided information.`
 
     const userPrompt = `Generate complete project portfolio content based on the following information:
@@ -80,7 +77,6 @@ Guidelines:
 
 Return ONLY valid JSON, no markdown or code blocks.`
 
-    // Call OpenAI API
     const response = await fetch("https://api.openai.com/v1/chat/completions", {
       method: "POST",
       headers: {
@@ -124,7 +120,6 @@ Return ONLY valid JSON, no markdown or code blocks.`
       )
     }
 
-    // Parse JSON response
     let parsedData
     try {
       parsedData = JSON.parse(content)
@@ -136,7 +131,6 @@ Return ONLY valid JSON, no markdown or code blocks.`
       )
     }
 
-    // Process technologies and frameworks into tech array
     let techArray: string[] = []
     if (parsedData.tech && Array.isArray(parsedData.tech)) {
       techArray = parsedData.tech
@@ -146,7 +140,6 @@ Return ONLY valid JSON, no markdown or code blocks.`
       techArray = [...techList, ...frameworkList].filter(Boolean)
     }
 
-    // Process features
     let featuresArray: string[] = []
     if (parsedData.features && Array.isArray(parsedData.features)) {
       featuresArray = parsedData.features
@@ -157,7 +150,6 @@ Return ONLY valid JSON, no markdown or code blocks.`
         .filter((f: string) => f.length > 0)
     }
 
-    // Process roles
     let rolesArray: string[] = []
     if (parsedData.roles && Array.isArray(parsedData.roles)) {
       rolesArray = parsedData.roles
@@ -165,7 +157,6 @@ Return ONLY valid JSON, no markdown or code blocks.`
       rolesArray = role.split(",").map((r: string) => r.trim()).filter(Boolean)
     }
 
-    // Return complete project data with URLs
     return NextResponse.json({
       title: parsedData.title || projectName,
       subtitle: parsedData.subtitle || oneLineDescription,

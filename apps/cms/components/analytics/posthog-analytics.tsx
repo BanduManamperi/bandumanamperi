@@ -71,7 +71,6 @@ export function PostHogAnalytics({ summary, insights = [] }: PostHogAnalyticsPro
     )
   }
 
-  // Prepare data for charts
   const topEventsChartData = summary.topEvents.slice(0, 10).map((event) => ({
     name: event.event.length > 20 ? event.event.substring(0, 20) + '...' : event.event,
     fullName: event.event,
@@ -84,7 +83,6 @@ export function PostHogAnalytics({ summary, insights = [] }: PostHogAnalyticsPro
     { name: "Monthly", users: summary.monthlyActiveUsers, fill: "hsl(var(--chart-3))" },
   ]
 
-  // Pie chart data for user distribution
   const totalUsers = summary.totalEvents
   const uniqueUsers = summary.uniqueUsers
   const returningUsers = totalUsers > uniqueUsers ? totalUsers - uniqueUsers : 0
@@ -96,7 +94,6 @@ export function PostHogAnalytics({ summary, insights = [] }: PostHogAnalyticsPro
 
   return (
     <div className="space-y-6">
-      {/* Overview Stats */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardHeader>
@@ -159,9 +156,7 @@ export function PostHogAnalytics({ summary, insights = [] }: PostHogAnalyticsPro
         </Card>
       </div>
 
-      {/* Charts Row */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        {/* Top Events Bar Chart */}
         <Card>
           <CardHeader>
             <CardTitle>Top Events</CardTitle>
@@ -211,7 +206,6 @@ export function PostHogAnalytics({ summary, insights = [] }: PostHogAnalyticsPro
           </CardContent>
         </Card>
 
-        {/* User Activity Bar Chart */}
         <Card>
           <CardHeader>
             <CardTitle>User Activity</CardTitle>
@@ -255,9 +249,7 @@ export function PostHogAnalytics({ summary, insights = [] }: PostHogAnalyticsPro
         </Card>
       </div>
 
-      {/* User Distribution & Event Stats */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        {/* User Distribution Pie Chart */}
         <Card>
           <CardHeader>
             <CardTitle>User Distribution</CardTitle>
@@ -311,7 +303,6 @@ export function PostHogAnalytics({ summary, insights = [] }: PostHogAnalyticsPro
           </CardContent>
         </Card>
 
-        {/* Event Stats Table */}
         <Card>
           <CardHeader>
             <CardTitle>Event Details</CardTitle>
@@ -357,7 +348,6 @@ export function PostHogAnalytics({ summary, insights = [] }: PostHogAnalyticsPro
         </Card>
       </div>
 
-      {/* Saved Insights */}
       {insights.length > 0 && (
         <Card>
           <CardHeader>

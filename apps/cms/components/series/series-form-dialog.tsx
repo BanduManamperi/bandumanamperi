@@ -22,15 +22,11 @@ import { Textarea } from "@/components/ui/textarea"
 type SeriesFormDialogProps = {
   open: boolean
   onOpenChange: (open: boolean) => void
-  /** Edit this series; omit to create a new one */
   series?: Series
-  /** A name to start from, e.g. the title that prompted a new series */
   initialName?: string
   onSaved: (series: Series) => void
 }
 
-// Create or edit a series: a name, the description its works share, and an
-// optional cover. A series can be created before any work is uploaded into it.
 export function SeriesFormDialog({ open, onOpenChange, series, initialName, onSaved }: SeriesFormDialogProps) {
   const isEditing = Boolean(series)
   const [name, setName] = useState(series?.name ?? initialName ?? "")
@@ -39,7 +35,6 @@ export function SeriesFormDialog({ open, onOpenChange, series, initialName, onSa
   const [coverPreview, setCoverPreview] = useState<string | null>(series?.coverImage ?? null)
   const [isSaving, setIsSaving] = useState(false)
 
-  // Fresh fields each time the dialog opens
   const [lastOpen, setLastOpen] = useState(open)
   if (open !== lastOpen) {
     setLastOpen(open)

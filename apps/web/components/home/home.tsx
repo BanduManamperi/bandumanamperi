@@ -7,7 +7,6 @@ import { getExhibitions } from '@/lib/actions/exhibitions'
 import { getNowShowing } from '@/lib/data/now-showing'
 
 const Home = async () => {
-    // Sorted for display: on view, then upcoming, then past from the newest.
     const exhibitions = await getExhibitions()
     const nowShowing = getNowShowing(exhibitions)
 

@@ -13,10 +13,8 @@ import type {
   performanceAppToDB,
 } from "@/lib/types/performance"
 
-// Import the helper functions
 import { performanceDBToApp as dbToApp, performanceAppToDB as appToDB } from "@/lib/types/performance"
 
-// Get all performances
 export async function getPerformances(): Promise<Performance[]> {
   const supabase = await createClient()
 
@@ -34,7 +32,6 @@ export async function getPerformances(): Promise<Performance[]> {
   return (data as PerformanceDB[]).map(dbToApp)
 }
 
-// Get a single performance by ID
 export async function getPerformance(id: string): Promise<Performance> {
   const supabase = await createClient()
 
@@ -52,7 +49,6 @@ export async function getPerformance(id: string): Promise<Performance> {
   return dbToApp(data as PerformanceDB)
 }
 
-// Get a single performance by slug
 export async function getPerformanceBySlug(slug: string): Promise<Performance> {
   const supabase = await createClient()
 
@@ -70,7 +66,6 @@ export async function getPerformanceBySlug(slug: string): Promise<Performance> {
   return dbToApp(data as PerformanceDB)
 }
 
-// Get featured performances
 export async function getFeaturedPerformances(): Promise<Performance[]> {
   const supabase = await createClient()
 
@@ -90,7 +85,6 @@ export async function getFeaturedPerformances(): Promise<Performance[]> {
   return (data as PerformanceDB[]).map(dbToApp)
 }
 
-// Get published performances (for public display)
 export async function getPublishedPerformances(): Promise<Performance[]> {
   const supabase = await createClient()
 
@@ -109,15 +103,12 @@ export async function getPublishedPerformances(): Promise<Performance[]> {
   return (data as PerformanceDB[]).map(dbToApp)
 }
 
-// Create a new performance
 export async function createPerformance(
   performance: PerformanceInsert
 ): Promise<Performance> {
   try {
-    // Verify authentication
     await requireAuth()
     
-    // Validate required fields
     if (!performance.title || !performance.title.trim()) {
       throw new AppError(
         ErrorType.REQUIRED_FIELD,
@@ -158,15 +149,12 @@ export async function createPerformance(
   }
 }
 
-// Update a performance
 export async function updatePerformance(
   performance: PerformanceUpdate
 ): Promise<Performance> {
   try {
-    // Verify authentication
     await requireAuth()
     
-    // Validate performance ID
     if (!performance.id) {
       throw new AppError(
         ErrorType.REQUIRED_FIELD,
@@ -188,7 +176,6 @@ export async function updatePerformance(
       .single()
 
     if (error) {
-      // Check if performance was not found
       if (error.code === "PGRST116") {
         throw new AppError(
           ErrorType.NOT_FOUND,
@@ -221,13 +208,10 @@ export async function updatePerformance(
   }
 }
 
-// Delete a performance
 export async function deletePerformance(id: string): Promise<void> {
   try {
-    // Verify authentication
     await requireAuth()
     
-    // Validate performance ID
     if (!id || !id.trim()) {
       throw new AppError(
         ErrorType.REQUIRED_FIELD,
@@ -238,7 +222,6 @@ export async function deletePerformance(id: string): Promise<void> {
 
     const supabase = await createClient()
 
-    // Get the performance first to access media files
     const { data: performance, error: fetchError } = await supabase
       .from("performances")
       .select("*")
@@ -253,28 +236,23 @@ export async function deletePerformance(id: string): Promise<void> {
       )
     }
 
-    // Delete associated media files from storage
     if (performance) {
       const filesToDelete: string[] = []
 
-      // Add cover image
       if (performance.cover_image) {
         filesToDelete.push(performance.cover_image)
       }
 
-      // Add media files
       if (performance.media && Array.isArray(performance.media)) {
         filesToDelete.push(...performance.media)
       }
 
-      // Delete files from storage
       if (filesToDelete.length > 0) {
         const { error: storageError } = await supabase.storage
           .from("performances")
           .remove(filesToDelete)
 
         if (storageError) {
-          // Log but don't fail - storage cleanup is not critical
           const storageAppError = parseStorageError(storageError)
           logError(storageAppError, { 
             operation: "deletePerformance:storageCleanup", 
@@ -284,11 +262,9 @@ export async function deletePerformance(id: string): Promise<void> {
       }
     }
 
-    // Delete the performance from database
     const { error } = await supabase.from("performances").delete().eq("id", id)
 
     if (error) {
-      // Check for foreign key constraint violations
       if (error.code === "23503") {
         throw new AppError(
           ErrorType.CONSTRAINT_VIOLATION,
@@ -316,7 +292,6 @@ export async function deletePerformance(id: string): Promise<void> {
   }
 }
 
-// Delete a media file from a performance
 export async function deletePerformanceMedia(
   performanceId: string,
   filePath: string
@@ -334,15 +309,12 @@ export async function deletePerformanceMedia(
 
     const supabase = await createClient()
 
-    // Get the current performance
     const performance = await getPerformance(performanceId)
 
-    // Remove the file path from media array
     const updatedMedia = (performance.media || []).filter(
       (path) => path !== filePath
     )
 
-    // Delete from storage
     const { error: storageError } = await supabase.storage
       .from("performances")
       .remove([filePath])
@@ -353,7 +325,6 @@ export async function deletePerformanceMedia(
       throw appError
     }
 
-    // Update the performance
     return updatePerformance({
       id: performanceId,
       media: updatedMedia,
@@ -370,14 +341,12 @@ export async function deletePerformanceMedia(
   }
 }
 
-// Delete cover image from a performance
 export async function deletePerformanceCoverImage(
   performanceId: string,
   filePath: string
 ): Promise<Performance> {
   const supabase = await createClient()
 
-  // Delete from storage
   const { error: storageError } = await supabase.storage
     .from("performances")
     .remove([filePath])
@@ -387,14 +356,12 @@ export async function deletePerformanceCoverImage(
     throw new Error("Failed to delete cover image from storage")
   }
 
-  // Update the performance
   return updatePerformance({
     id: performanceId,
     coverImage: null,
   })
 }
 
-// Increment performance views
 export async function incrementPerformanceViews(id: string): Promise<void> {
   const supabase = await createClient()
 
@@ -404,11 +371,9 @@ export async function incrementPerformanceViews(id: string): Promise<void> {
 
   if (error) {
     console.error("Error incrementing performance views:", error)
-    // Don't throw error, this is not critical
   }
 }
 
-// Get performances by category
 export async function getPerformancesByCategory(
   category: string
 ): Promise<Performance[]> {
@@ -430,7 +395,6 @@ export async function getPerformancesByCategory(
   return (data as PerformanceDB[]).map(dbToApp)
 }
 
-// Get performances by type
 export async function getPerformancesByType(
   type: string
 ): Promise<Performance[]> {
@@ -452,7 +416,6 @@ export async function getPerformancesByType(
   return (data as PerformanceDB[]).map(dbToApp)
 }
 
-// Search performances
 export async function searchPerformances(query: string): Promise<Performance[]> {
   const supabase = await createClient()
 

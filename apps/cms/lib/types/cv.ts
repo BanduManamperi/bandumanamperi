@@ -23,7 +23,6 @@ export const CV_SECTION_LABELS: Record<CVSection, string> = {
 
 export const CV_SECTIONS = Object.keys(CV_SECTION_LABELS) as CVSection[]
 
-// DB row (snake_case)
 export interface CVEntryDB {
   id: string
   section: CVSection
@@ -35,7 +34,6 @@ export interface CVEntryDB {
   updated_at: string
 }
 
-// App type (camelCase)
 export interface CVEntry {
   id: string
   section: CVSection

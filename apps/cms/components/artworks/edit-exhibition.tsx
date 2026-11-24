@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useMemo, useCallback } from "react"
+import { useState, useMemo, useCallback } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { createClient } from "@/lib/supabase/client"
@@ -24,7 +24,6 @@ import {
     addExhibitionToArtworks,
     deleteStandaloneExhibition,
 } from "@/lib/actions/exhibitions"
-import { getArtworks } from "@/lib/actions/artworks"
 import { cn } from "@/lib/utils"
 import Image from "next/image"
 import { IconPalette } from "@tabler/icons-react"
@@ -38,9 +37,10 @@ interface EditExhibitionProps {
     open: boolean
     onOpenChange: (open: boolean) => void
     exhibition: Exhibition | null
+    artworks: Artwork[]
 }
 
-export function EditExhibition({ open, onOpenChange, exhibition }: EditExhibitionProps) {
+export function EditExhibition({ open, onOpenChange, exhibition, artworks }: EditExhibitionProps) {
     const router = useRouter()
     const supabase = useMemo(() => createClient(), [])
 
@@ -63,8 +63,6 @@ export function EditExhibition({ open, onOpenChange, exhibition }: EditExhibitio
     const [isUploadingImage, setIsUploadingImage] = useState(false)
     const [selectedRemoveIds, setSelectedRemoveIds] = useState<Set<string>>(new Set())
     const [selectedAddIds, setSelectedAddIds] = useState<Set<string>>(new Set())
-    const [availableArtworks, setAvailableArtworks] = useState<Artwork[]>([])
-    const [isLoadingAvailable, setIsLoadingAvailable] = useState(false)
     const [searchQuery, setSearchQuery] = useState("")
     const [isSaving, setIsSaving] = useState(false)
 
@@ -75,19 +73,18 @@ export function EditExhibition({ open, onOpenChange, exhibition }: EditExhibitio
             return path
         }
 
-        // Determine bucket based on path (for backward compatibility)
-        // New exhibition images don't have folder prefix
-        // Old exhibition images have "exhibitions/" prefix
         const isExhibitionImage = !path.includes("/") || path.startsWith("exhibitions/")
         const bucket = isExhibitionImage ? "exhibitions" : "artworks"
-        const filePath = path.replace("exhibitions/", "") // Remove old prefix if exists
+        const filePath = path.replace("exhibitions/", "")
 
         const { data } = supabase.storage.from(bucket).getPublicUrl(filePath)
         return data.publicUrl
     }, [supabase])
 
-    // Reset state and fetch available artworks when drawer opens
-    useEffect(() => {
+    const shownExhibition = open ? exhibition : null
+    const [resetFor, setResetFor] = useState<Exhibition | null>(null)
+    if (shownExhibition !== resetFor) {
+        setResetFor(shownExhibition)
         if (open && exhibition) {
             setNewName(exhibition.name)
             setNewVenue(exhibition.venue)
@@ -108,25 +105,13 @@ export function EditExhibition({ open, onOpenChange, exhibition }: EditExhibitio
             setSelectedRemoveIds(new Set())
             setSelectedAddIds(new Set())
             setSearchQuery("")
-
-            // Fetch all artworks to show available ones
-            setIsLoadingAvailable(true)
-            getArtworks({ includeDrafts: true })
-                .then((allArtworks) => {
-                    // Filter out artworks already in this exhibition
-                    const currentArtworkIds = new Set(exhibition.artworks.map((a) => a.id))
-                    const available = allArtworks.filter((a) => !currentArtworkIds.has(a.id))
-                    setAvailableArtworks(available)
-                })
-                .catch((error) => {
-                    console.error("Failed to fetch artworks:", error)
-                    toast.error("Failed to load available artworks")
-                })
-                .finally(() => {
-                    setIsLoadingAvailable(false)
-                })
         }
-    }, [open, exhibition, getImageUrl])
+    }
+
+    const availableArtworks = useMemo(() => {
+        const currentArtworkIds = new Set(exhibition?.artworks.map((a) => a.id))
+        return artworks.filter((a) => !currentArtworkIds.has(a.id))
+    }, [artworks, exhibition])
 
 
     const toggleRemoveArtwork = (artworkId: string) => {
@@ -193,7 +178,7 @@ export function EditExhibition({ open, onOpenChange, exhibition }: EditExhibitio
     }
 
     const uploadCoverImage = async (): Promise<string | null | undefined> => {
-        if (!newCoverImage) return undefined // undefined means no change
+        if (!newCoverImage) return undefined
 
         setIsUploadingImage(true)
         try {
@@ -361,7 +346,6 @@ export function EditExhibition({ open, onOpenChange, exhibition }: EditExhibitio
 
         setIsSaving(true)
         try {
-            // Upload new cover image and exhibition images if provided
             const uploadedImagePath = await uploadCoverImage()
             const finalCoverImage = uploadedImagePath !== undefined
                 ? uploadedImagePath
@@ -518,7 +502,6 @@ export function EditExhibition({ open, onOpenChange, exhibition }: EditExhibitio
                 </DrawerHeader>
 
                 <div className="overflow-y-auto px-4 pb-4">
-                    {/* Update Exhibition Details */}
                     <div className="mb-4 space-y-4 rounded-lg border p-4">
                         <div className="flex items-center justify-between">
                             <h3 className="text-sm font-semibold">Exhibition Details</h3>
@@ -780,7 +763,6 @@ export function EditExhibition({ open, onOpenChange, exhibition }: EditExhibitio
                         </Button>
                     </div>
 
-                    {/* Tabbed Interface for Add/Remove Artworks */}
                     <Tabs defaultValue="current" className="w-full">
                         <TabsList className="grid w-full grid-cols-2">
                             <TabsTrigger value="current">
@@ -791,7 +773,6 @@ export function EditExhibition({ open, onOpenChange, exhibition }: EditExhibitio
                             </TabsTrigger>
                         </TabsList>
 
-                        {/* Current Artworks Tab */}
                         <TabsContent value="current" className="space-y-4 mt-4">
                             <div className="space-y-4 rounded-lg border p-4">
                                 <div className="flex items-center justify-between">
@@ -915,7 +896,6 @@ export function EditExhibition({ open, onOpenChange, exhibition }: EditExhibitio
                             </div>
                         </TabsContent>
 
-                        {/* Add Artworks Tab */}
                         <TabsContent value="add" className="space-y-4 mt-4">
                             <div className="space-y-4 rounded-lg border p-4">
                                 <div className="flex items-center justify-between">
@@ -933,7 +913,6 @@ export function EditExhibition({ open, onOpenChange, exhibition }: EditExhibitio
                                             onClick={selectAllAdd}
                                             disabled={
                                                 isSaving ||
-                                                isLoadingAvailable ||
                                                 filteredAvailableArtworks.length === 0
                                             }
                                         >
@@ -979,13 +958,7 @@ export function EditExhibition({ open, onOpenChange, exhibition }: EditExhibitio
                                     </div>
                                 )}
 
-                                {isLoadingAvailable ? (
-                                    <div className="flex items-center justify-center py-12">
-                                        <div className="text-sm text-muted-foreground">
-                                            Loading artworks...
-                                        </div>
-                                    </div>
-                                ) : filteredAvailableArtworks.length === 0 ? (
+                                {filteredAvailableArtworks.length === 0 ? (
                                     <div className="flex flex-col items-center justify-center rounded-lg border border-dashed p-8 text-center">
                                         <IconPalette className="mb-4 h-12 w-12 text-muted-foreground" />
                                         <p className="text-sm text-muted-foreground">

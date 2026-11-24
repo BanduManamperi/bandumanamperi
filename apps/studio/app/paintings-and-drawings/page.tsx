@@ -9,11 +9,10 @@ export const metadata: Metadata = {
     description: "The catalogue of paintings, mixed media, and works on paper by Bandu Manamperi.",
 };
 
-// Set like a collection sheet: small monospaced capitals, widely spaced.
+const WIDEST_ROW = 6;
+
 const label = "font-mono text-[0.6875rem] uppercase tracking-[0.12em] text-foreground/75";
 
-// The catalogue: every work as a plate with its title and catalogue number,
-// between two rules, inside the studio frame.
 export default async function PaintingsAndDrawingsPage() {
     const works = await getInventory();
 
@@ -42,8 +41,7 @@ export default async function PaintingsAndDrawingsPage() {
                                                 src={work.images[0]}
                                                 alt=""
                                                 fill
-                                                // The first row, up to six across, is on screen at once.
-                                                loading={i < 6 ? "eager" : "lazy"}
+                                                loading={i < WIDEST_ROW ? "eager" : "lazy"}
                                                 className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                                                 sizes="(min-width: 1536px) 15vw, (min-width: 1280px) 18vw, (min-width: 1024px) 22vw, (min-width: 640px) 30vw, 45vw"
                                             />

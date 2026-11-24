@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { sendEnquiry, type EnquireState } from "@/lib/enquire";
+import { HONEYPOT_FIELD } from "@/lib/studio";
 
 const initial: EnquireState = {};
 
@@ -20,8 +21,8 @@ export function EnquireForm({ slug, title }: { slug: string; title: string }) {
         <form action={action} className="space-y-5">
             <input type="hidden" name="slug" value={slug} />
             <p className="hidden" aria-hidden>
-                <label htmlFor="company">Company</label>
-                <input id="company" name="company" tabIndex={-1} autoComplete="off" />
+                <label htmlFor={HONEYPOT_FIELD}>Company</label>
+                <input id={HONEYPOT_FIELD} name={HONEYPOT_FIELD} tabIndex={-1} autoComplete="off" />
             </p>
 
             <div>

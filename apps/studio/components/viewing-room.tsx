@@ -7,16 +7,8 @@ import { ReadMore } from "@/components/read-more";
 import { StudioFrame } from "@/components/studio-frame";
 import { WorkPicture } from "@/components/work-picture";
 
-// A work on one screen, inside the studio frame, set down the middle of it:
-// a line of small capitals naming where it sits, the picture as large as the
-// screen allows, then a ruled row of words read like a wall label (the title,
-// what it is made of and its size, and what to do next), and the way on
-// through the catalogue beneath. On a phone the label's row folds onto two.
-
-/** Small, spaced, monospaced capitals, as in the catalogue. */
 const mono = "font-mono text-[0.625rem] uppercase tracking-[0.12em] text-foreground/65";
 
-/** Letters and numbers only, lower case, so "The “Fish”" reads as "the fish". */
 function fold(text: string): string {
     return text.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").trim();
 }
@@ -29,15 +21,10 @@ export function ViewingRoom({ work, catalogue, proportion }: { work: Offer; cata
     const offer = offerLine(work);
     const available = work.availability === "available";
 
-    // The series is left off when the title already says it, and the line
-    // above the picture names the selection instead.
     const series = work.series && !` ${fold(work.title)} `.includes(` ${fold(work.series)} `) ? work.series : null;
     const materials = work.materials && work.materials !== work.medium ? work.materials : null;
     const tombstone = [work.medium, materials, work.dimensions].filter(Boolean);
 
-    // The picture is as tall as 61% of the screen, up to 615px, but never so
-    // tall that the label and the way on are pushed below the fold: the rest of
-    // the column, and the view switcher when there is one, keep their room.
     const views = work.images.length > 1 ? "1.75rem" : "0rem";
     const height = `max(14rem, min(61dvh, 38.4375rem, 100dvh - 22rem - ${views}))`;
     const picture = { width: `min(100%, ${ratio} * ${height})` };
@@ -46,8 +33,6 @@ export function ViewingRoom({ work, catalogue, proportion }: { work: Offer; cata
 
     return (
         <StudioFrame current="/paintings-and-drawings" className="overflow-y-auto">
-            <ArrowKeys previous={previous?.href} next={next?.href} />
-            {/* Centred only while it fits: on a short screen it runs on downward and the page scrolls. */}
             <div className="flex min-h-full flex-col justify-center-safe pb-5 pt-[1.625rem]">
                 <div className="mx-auto w-full max-w-[58.125rem]">
                     <p className={`mb-[1.125rem] flex justify-between gap-6 ${mono} tracking-[0.13em]`}>
@@ -74,7 +59,6 @@ export function ViewingRoom({ work, catalogue, proportion }: { work: Offer; cata
                             {work.year && <span className="text-[0.75rem] tabular-nums text-foreground/75">{work.year}</span>}
                         </div>
 
-                        {/* Kept even when empty, so the actions stay in their own column. */}
                         <p className="self-start text-[0.75rem] leading-[1.7] text-foreground/75 md:self-center">
                             {tombstone.map((fact) => (
                                 <span key={fact} className="block">
@@ -97,7 +81,9 @@ export function ViewingRoom({ work, catalogue, proportion }: { work: Offer; cata
                         </div>
                     </section>
 
-                    <nav
+                    <ArrowKeys
+                        previous={previous?.href}
+                        next={next?.href}
                         aria-label="Catalogue"
                         className="mt-[1.375rem] flex items-center justify-between gap-x-[2.875rem] pb-[1.125rem] font-mono text-[0.6875rem] uppercase tracking-[0.15em] text-foreground/75 md:justify-start md:pb-0"
                     >
@@ -114,7 +100,7 @@ export function ViewingRoom({ work, catalogue, proportion }: { work: Offer; cata
                         <Link href="/paintings-and-drawings" className={navLink}>
                             Catalogue
                         </Link>
-                    </nav>
+                    </ArrowKeys>
                 </div>
             </div>
         </StudioFrame>

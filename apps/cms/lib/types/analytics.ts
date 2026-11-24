@@ -4,7 +4,7 @@ export interface AnalyticsEvent {
   eventType: EventType
   domain: string
   path: string
-  artworkId?: string | null // Link to artwork if applicable
+  artworkId?: string | null
   referrer?: string | null
   userAgent?: string | null
   ipAddress?: string | null

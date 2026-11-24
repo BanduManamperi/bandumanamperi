@@ -37,7 +37,6 @@ export function OptimizedImage({
   const [isLoading, setIsLoading] = useState(true)
   const [hasError, setHasError] = useState(false)
 
-  // Generate optimized URL
   const optimizedSrc = getOptimizedImageUrl(src, {
     width: width || 1200,
     height: height,
@@ -45,7 +44,6 @@ export function OptimizedImage({
     format: "webp",
   })
 
-  // Default sizes for responsive images
   const defaultSizes = sizes || getResponsiveSizes({
     mobile: 400,
     tablet: 800,

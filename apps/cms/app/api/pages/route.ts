@@ -38,7 +38,7 @@ export async function GET(request: NextRequest) {
     let query = supabase
       .from("pages")
       .select("*")
-      .eq("status", "published") // Only return published pages for public API
+      .eq("status", "published")
 
     if (status) {
       query = query.eq("status", status)

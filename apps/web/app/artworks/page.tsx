@@ -12,8 +12,6 @@ export const metadata: Metadata = {
     },
 };
 
-// The work that opens the page, with a photo cropped to the paper (the archive
-// photo shows it on a black backdrop). Pinned by id so a retitle doesn't break it.
 const INTRO_WORK = {
     id: "d9c7f200-e7e8-422f-91bb-6ffdb761b1a0",
     image: "/artworks/intro-cat-027.jpg",
@@ -24,7 +22,6 @@ export default async function ArtworksPage() {
     const latest = catalogue.filter((e) => e.shelf === "latest");
     const pinned = catalogue.find((e) => e.id === INTRO_WORK.id);
 
-    // If the pinned work is ever unpublished, open with the newest work instead
     const intro = pinned
         ? { entry: pinned, image: INTRO_WORK.image }
         : latest[0] && { entry: latest[0], image: latest[0].images[0] };

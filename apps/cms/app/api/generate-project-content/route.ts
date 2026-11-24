@@ -3,7 +3,6 @@ import { verifyApiAuth } from "@/lib/auth/verify-auth"
 
 export async function POST(request: NextRequest) {
   try {
-    // Verify authentication
     const { user, error: authError } = await verifyApiAuth(request)
     if (authError || !user) {
       return NextResponse.json(
@@ -22,7 +21,6 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Check if OpenAI API key is configured
     const apiKey = process.env.OPENAI_API_KEY
     if (!apiKey) {
       return NextResponse.json(
@@ -31,7 +29,6 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Build prompt based on type
     let prompt = ""
     const systemPrompt = "You are a professional portfolio content writer. Generate concise, engaging content for project portfolios."
 
@@ -97,7 +94,6 @@ Write a single, engaging sentence (max 80 characters) that summarizes what this 
         )
     }
 
-    // Call OpenAI API
     const response = await fetch("https://api.openai.com/v1/chat/completions", {
       method: "POST",
       headers: {
@@ -105,7 +101,7 @@ Write a single, engaging sentence (max 80 characters) that summarizes what this 
         Authorization: `Bearer ${apiKey}`,
       },
       body: JSON.stringify({
-        model: "gpt-4o-mini", // Using mini for cost efficiency
+        model: "gpt-4o-mini",
         messages: [
           {
             role: "system",
@@ -140,17 +136,14 @@ Write a single, engaging sentence (max 80 characters) that summarizes what this 
       )
     }
 
-    // Parse response based on type
     let result: string | string[]
 
     if (type === "features" || type === "tech") {
-      // Try to parse as JSON array
       try {
         const jsonMatch = content.match(/\[[\s\S]*\]/)
         if (jsonMatch) {
           result = JSON.parse(jsonMatch[0])
         } else {
-          // Fallback: split by lines or commas
           result = content
             .split(/[,\n]/)
             .map((item: string) => item.trim().replace(/^[-•*]\s*/, "").replace(/^["']|["']$/g, ""))
@@ -158,7 +151,6 @@ Write a single, engaging sentence (max 80 characters) that summarizes what this 
             .slice(0, type === "features" ? 7 : 10)
         }
       } catch {
-        // Fallback parsing
         result = content
           .split(/[,\n]/)
           .map((item: string) => item.trim().replace(/^[-•*]\s*/, "").replace(/^["']|["']$/g, ""))
@@ -166,7 +158,6 @@ Write a single, engaging sentence (max 80 characters) that summarizes what this 
           .slice(0, type === "features" ? 7 : 10)
       }
     } else {
-      // For text content, clean up the response
       result = content.trim().replace(/^["']|["']$/g, "")
     }
 

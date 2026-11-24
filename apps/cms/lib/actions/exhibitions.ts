@@ -347,9 +347,6 @@ export interface Exhibition {
     artworks: Artwork[]
 }
 
-/**
- * Get all exhibitions from artworks' exhibition_history and standalone records.
- */
 export async function getExhibitions(): Promise<Exhibition[]> {
     try {
         await requireAuth()
@@ -430,9 +427,6 @@ function normalizeExhibitionInput(
     return exhibition as ExhibitionHistory
 }
 
-/**
- * Create an exhibition, optionally linked to artworks.
- */
 export async function addExhibitionToArtworks(
     artworkIds: string[],
     exhibition: Omit<ExhibitionHistory, "id">
@@ -528,9 +522,6 @@ export async function addExhibitionToArtworks(
     }
 }
 
-/**
- * Update an exhibition on artworks and/or as a standalone record.
- */
 export async function updateExhibition(
     oldExhibition: ExhibitionHistory,
     newExhibition: ExhibitionHistory,
@@ -618,9 +609,6 @@ export async function updateExhibition(
     }
 }
 
-/**
- * Delete an exhibition from artworks and/or standalone storage.
- */
 export async function deleteExhibition(
     exhibition: ExhibitionHistory,
     options?: { standaloneId?: string }
@@ -727,9 +715,6 @@ export async function deleteStandaloneExhibition(id: string): Promise<void> {
     revalidateExhibitionPaths()
 }
 
-/**
- * Remove artworks from an exhibition
- */
 export async function removeArtworksFromExhibition(
     artworkIds: string[],
     exhibition: ExhibitionHistory

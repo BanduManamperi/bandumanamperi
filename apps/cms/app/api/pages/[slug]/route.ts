@@ -39,7 +39,7 @@ export async function GET(
       .from("pages")
       .select("*")
       .eq("slug", slug)
-      .eq("status", "published") // Only return published pages for public API
+      .eq("status", "published")
       .single()
 
     if (error) {

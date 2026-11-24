@@ -4,7 +4,7 @@ import { getSupabasePublishableKey, getSupabaseUrl } from "./env"
 
 /**
  * Creates a Supabase server client with cookie-based session management.
- * Always create a new client within each function — do not store in a global.
+ * Always create a new client within each function - do not store in a global.
  */
 export async function createClient() {
   const cookieStore = await cookies()
@@ -23,7 +23,7 @@ export async function createClient() {
               cookieStore.set(name, value, options),
             )
           } catch {
-            // Called from a Server Component — safe to ignore if
+            // Called from a Server Component - safe to ignore if
             // middleware is refreshing user sessions.
           }
         },

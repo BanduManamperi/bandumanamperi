@@ -6,7 +6,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { IconArrowLeft, IconEdit, IconPlus, IconTrash, IconUpload, IconX } from "@tabler/icons-react"
-import type { Series } from "@bandumanamperi/types"
+import type { Artwork, Series } from "@bandumanamperi/types"
 import type { SeriesWork } from "@/lib/actions/series"
 import { deleteSeries, removeArtworksFromSeries } from "@/lib/actions/series"
 import { Badge } from "@/components/ui/badge"
@@ -22,7 +22,7 @@ import {
 import { SeriesFormDialog } from "./series-form-dialog"
 import { AddWorksDialog } from "./add-works-dialog"
 
-export function SeriesDetail({ series, works }: { series: Series; works: SeriesWork[] }) {
+export function SeriesDetail({ series, works, allArtworks }: { series: Series; works: SeriesWork[]; allArtworks: Artwork[] }) {
   const router = useRouter()
   const [isEditing, setIsEditing] = useState(false)
   const [isAdding, setIsAdding] = useState(false)
@@ -148,6 +148,7 @@ export function SeriesDetail({ series, works }: { series: Series; works: SeriesW
         onOpenChange={setIsAdding}
         seriesId={series.id}
         seriesName={series.name}
+        allArtworks={allArtworks}
         onAdded={() => router.refresh()}
       />
 

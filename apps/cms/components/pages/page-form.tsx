@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState } from "react"
 import { toast } from "sonner"
 import { createClient } from "@/lib/supabase/client"
 import {
@@ -49,77 +49,63 @@ const generateUniqueName = (file: File) => {
   return `${randomPart}.${extension}`
 }
 
+function pageFormData(editingPage: Page | null): PageInsert {
+  if (!editingPage) {
+    return {
+      title: "",
+      slug: "",
+      content: "",
+      contentType: "html",
+      template: "",
+      metaTitle: "",
+      metaDescription: "",
+      metaKeywords: [],
+      featuredImageUrl: "",
+      status: "draft",
+      parentId: null,
+      sortOrder: 0,
+      isHomepage: false,
+    }
+  }
+  return {
+    title: editingPage.title,
+    slug: editingPage.slug,
+    content: editingPage.content,
+    contentType: editingPage.contentType,
+    template: editingPage.template || "",
+    metaTitle: editingPage.metaTitle || "",
+    metaDescription: editingPage.metaDescription || "",
+    metaKeywords: editingPage.metaKeywords || [],
+    featuredImageUrl: editingPage.featuredImageUrl || "",
+    status: editingPage.status,
+    parentId: editingPage.parentId,
+    sortOrder: editingPage.sortOrder,
+    isHomepage: editingPage.isHomepage,
+  }
+}
+
 export function PageForm({ isOpen, onClose, editingPage, allPages }: PageFormProps) {
   const supabase = createClient()
   const isEditing = !!editingPage
 
-  const [formData, setFormData] = useState<PageInsert>({
-    title: "",
-    slug: "",
-    content: "",
-    contentType: "html",
-    template: "",
-    metaTitle: "",
-    metaDescription: "",
-    metaKeywords: [],
-    featuredImageUrl: "",
-    status: "draft",
-    parentId: null,
-    sortOrder: 0,
-    isHomepage: false,
-  })
+  const [formData, setFormData] = useState<PageInsert>(() => pageFormData(editingPage))
 
   const [isLoading, setIsLoading] = useState(false)
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null)
+  const [previewUrl, setPreviewUrl] = useState<string | null>(editingPage?.featuredImageUrl || null)
   const [keywordInput, setKeywordInput] = useState("")
 
-  useEffect(() => {
-    if (editingPage) {
-      setFormData({
-        title: editingPage.title,
-        slug: editingPage.slug,
-        content: editingPage.content,
-        contentType: editingPage.contentType,
-        template: editingPage.template || "",
-        metaTitle: editingPage.metaTitle || "",
-        metaDescription: editingPage.metaDescription || "",
-        metaKeywords: editingPage.metaKeywords || [],
-        featuredImageUrl: editingPage.featuredImageUrl || "",
-        status: editingPage.status,
-        parentId: editingPage.parentId,
-        sortOrder: editingPage.sortOrder,
-        isHomepage: editingPage.isHomepage,
-      })
-      setSelectedFile(null)
-      setPreviewUrl(editingPage.featuredImageUrl || null)
-    } else {
-      setFormData({
-        title: "",
-        slug: "",
-        content: "",
-        contentType: "html",
-        template: "",
-        metaTitle: "",
-        metaDescription: "",
-        metaKeywords: [],
-        featuredImageUrl: "",
-        status: "draft",
-        parentId: null,
-        sortOrder: 0,
-        isHomepage: false,
-      })
-      setSelectedFile(null)
-      setPreviewUrl(null)
-    }
+  const [resetFor, setResetFor] = useState({ editingPage, isOpen })
+  if (resetFor.editingPage !== editingPage || resetFor.isOpen !== isOpen) {
+    setResetFor({ editingPage, isOpen })
+    setFormData(pageFormData(editingPage))
+    setSelectedFile(null)
+    setPreviewUrl(editingPage?.featuredImageUrl || null)
     setKeywordInput("")
-  }, [editingPage, isOpen])
+  }
 
-  useEffect(() => {
-    if (!isEditing && formData.title && !formData.slug) {
-      setFormData((prev) => ({ ...prev, slug: slugify(prev.title) }))
-    }
-  }, [formData.title, formData.slug, isEditing])
+  const withSlug = (data: PageInsert): PageInsert =>
+    !isEditing && data.title && !data.slug ? { ...data, slug: slugify(data.title) } : data
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -164,7 +150,6 @@ export function PageForm({ isOpen, onClose, editingPage, allPages }: PageFormPro
     try {
       let featuredImageUrl = formData.featuredImageUrl
 
-      // Upload featured image if new file is selected
       if (selectedFile) {
         const uniqueName = generateUniqueName(selectedFile)
         const filePath = `pages/${uniqueName}`
@@ -227,7 +212,7 @@ export function PageForm({ isOpen, onClose, editingPage, allPages }: PageFormPro
             <Input
               id="title"
               value={formData.title}
-              onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+              onChange={(e) => setFormData(withSlug({ ...formData, title: e.target.value }))}
               required
               disabled={isLoading}
             />
@@ -238,7 +223,7 @@ export function PageForm({ isOpen, onClose, editingPage, allPages }: PageFormPro
             <Input
               id="slug"
               value={formData.slug}
-              onChange={(e) => setFormData({ ...formData, slug: slugify(e.target.value) })}
+              onChange={(e) => setFormData(withSlug({ ...formData, slug: slugify(e.target.value) }))}
               required
               disabled={isLoading}
               placeholder="auto-generated-from-title"

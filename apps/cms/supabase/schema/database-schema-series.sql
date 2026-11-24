@@ -1,39 +1,17 @@
--- Series, editions and versions
---
--- Run once in the Supabase SQL Editor. Safe to re-run: every step checks
--- whether it has already been applied.
---
--- What it does
--- 1. Adds a `series` table: a named group of works with its own description
---    and cover, which can exist before any artwork is uploaded into it.
--- 2. Links each artwork to a series (series_id), with an optional number
---    within it (series_number).
--- 3. Lets an artwork point at an original work as an edition (numbered copy)
---    or a version (another take), with the edition size kept on the original.
--- 4. Keeps the old text column artworks.series in step with series_id in both
---    directions, so the website, studio and any not-yet-updated CMS keep
---    working. It can be dropped once nothing reads it.
--- 5. Turns today's series names into series records and links their works.
-
 BEGIN;
-
--- ---------------------------------------------------------------------------
--- 1. Series
--- ---------------------------------------------------------------------------
 
 CREATE TABLE IF NOT EXISTS series (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   name TEXT NOT NULL CHECK (btrim(name) <> ''),
   slug TEXT NOT NULL UNIQUE,
   description TEXT,
-  cover_image TEXT,            -- public URL, like artworks.thumbnail_path
+  cover_image TEXT,
   sort_order INTEGER NOT NULL DEFAULT 0,
   status TEXT NOT NULL DEFAULT 'published' CHECK (status IN ('draft', 'published')),
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
--- One series per name, ignoring case and surrounding spaces
 CREATE UNIQUE INDEX IF NOT EXISTS idx_series_name_unique ON series (lower(btrim(name)));
 CREATE INDEX IF NOT EXISTS idx_series_status ON series (status);
 
@@ -78,7 +56,6 @@ CREATE TRIGGER update_series_updated_at
   FOR EACH ROW
   EXECUTE FUNCTION update_updated_at_column();
 
--- "Wings of Certainty" -> "wings-of-certainty"
 CREATE OR REPLACE FUNCTION series_slugify(value TEXT)
 RETURNS TEXT AS $$
   SELECT coalesce(
@@ -87,7 +64,6 @@ RETURNS TEXT AS $$
   );
 $$ LANGUAGE sql IMMUTABLE;
 
--- A slug no other series uses: "fish", then "fish-2", "fish-3", ...
 CREATE OR REPLACE FUNCTION series_unique_slug(value TEXT)
 RETURNS TEXT AS $$
 DECLARE
@@ -103,7 +79,6 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
--- Find a series by name (ignoring case and spaces), creating it if missing.
 CREATE OR REPLACE FUNCTION series_find_or_create(series_name TEXT)
 RETURNS UUID AS $$
 DECLARE
@@ -123,18 +98,12 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
--- ---------------------------------------------------------------------------
--- 2 and 3. Artwork columns
--- ---------------------------------------------------------------------------
-
 ALTER TABLE artworks ADD COLUMN IF NOT EXISTS series_id UUID REFERENCES series(id) ON DELETE SET NULL;
 ALTER TABLE artworks ADD COLUMN IF NOT EXISTS series_number INTEGER;
 ALTER TABLE artworks ADD COLUMN IF NOT EXISTS parent_artwork_id UUID REFERENCES artworks(id) ON DELETE SET NULL;
 ALTER TABLE artworks ADD COLUMN IF NOT EXISTS relation_type TEXT;
 ALTER TABLE artworks ADD COLUMN IF NOT EXISTS relation_number INTEGER;
--- Kept on the original work: how many editions exist in total ("of 10")
 ALTER TABLE artworks ADD COLUMN IF NOT EXISTS edition_size INTEGER;
--- The camera file name the image was uploaded as ("IMG_8471"), kept as a reference
 ALTER TABLE artworks ADD COLUMN IF NOT EXISTS source_filename TEXT;
 
 DO $$
@@ -144,7 +113,6 @@ BEGIN
       CHECK (relation_type IS NULL OR relation_type IN ('edition', 'version'));
   END IF;
 
-  -- A link to an original and its type always come together
   IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'artworks_relation_pair_check') THEN
     ALTER TABLE artworks ADD CONSTRAINT artworks_relation_pair_check
       CHECK ((parent_artwork_id IS NULL) = (relation_type IS NULL));
@@ -167,21 +135,11 @@ END $$;
 
 CREATE INDEX IF NOT EXISTS idx_artworks_series_id ON artworks (series_id);
 CREATE INDEX IF NOT EXISTS idx_artworks_parent ON artworks (parent_artwork_id);
--- No two works share a number within the same series, or the same edition/version number of one original
 CREATE UNIQUE INDEX IF NOT EXISTS idx_artworks_series_number_unique
   ON artworks (series_id, series_number) WHERE series_id IS NOT NULL AND series_number IS NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS idx_artworks_relation_number_unique
   ON artworks (parent_artwork_id, relation_type, relation_number)
   WHERE parent_artwork_id IS NOT NULL AND relation_number IS NOT NULL;
-
--- ---------------------------------------------------------------------------
--- 4. Keep artworks.series (text) and artworks.series_id in step
--- ---------------------------------------------------------------------------
---
--- Whichever one a writer changes wins:
--- - new code sets series_id   -> the text is filled in from the series name
--- - old code sets series text -> the series is found or created, and linked
--- Clearing either one clears both.
 
 CREATE OR REPLACE FUNCTION artworks_sync_series()
 RETURNS TRIGGER AS $$
@@ -209,7 +167,6 @@ CREATE TRIGGER artworks_sync_series
   FOR EACH ROW
   EXECUTE FUNCTION artworks_sync_series();
 
--- Renaming a series updates the text on its works
 CREATE OR REPLACE FUNCTION series_propagate_name()
 RETURNS TRIGGER AS $$
 BEGIN
@@ -226,13 +183,6 @@ CREATE TRIGGER series_propagate_name
   FOR EACH ROW
   EXECUTE FUNCTION series_propagate_name();
 
--- ---------------------------------------------------------------------------
--- 5. Bring existing data across
--- ---------------------------------------------------------------------------
-
--- A series record for every name in use, then link the works. Where a name is
--- spelled more than one way ("FISH", "Fish "), keep the most used spelling,
--- and on a tie the one entered first.
 DO $$
 DECLARE
   spelling RECORD;
@@ -258,26 +208,9 @@ WHERE a.series_id IS NULL
   AND nullif(btrim(a.series), '') IS NOT NULL
   AND lower(btrim(a.series)) = lower(btrim(s.name));
 
--- Keep the camera file name of works titled only by it
 UPDATE artworks
 SET source_filename = btrim(title)
 WHERE source_filename IS NULL
   AND title ~* '^\s*IMG[_ -]?\d*\s*$';
 
 COMMIT;
-
--- ---------------------------------------------------------------------------
--- To undo (run manually if ever needed; the series text column is untouched)
--- ---------------------------------------------------------------------------
--- BEGIN;
--- DROP TRIGGER IF EXISTS artworks_sync_series ON artworks;
--- DROP FUNCTION IF EXISTS artworks_sync_series();
--- DROP FUNCTION IF EXISTS series_propagate_name() CASCADE;
--- ALTER TABLE artworks
---   DROP COLUMN IF EXISTS series_id, DROP COLUMN IF EXISTS series_number,
---   DROP COLUMN IF EXISTS parent_artwork_id, DROP COLUMN IF EXISTS relation_type,
---   DROP COLUMN IF EXISTS relation_number, DROP COLUMN IF EXISTS edition_size,
---   DROP COLUMN IF EXISTS source_filename;
--- DROP TABLE IF EXISTS series;
--- DROP FUNCTION IF EXISTS series_find_or_create(TEXT), series_unique_slug(TEXT), series_slugify(TEXT);
--- COMMIT;

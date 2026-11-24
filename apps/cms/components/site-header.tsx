@@ -8,18 +8,14 @@ import { IconBrandGithub } from "@tabler/icons-react"
 import Link from "next/link"
 
 function getPageTitle(pathname: string): string {
-  // Remove leading slash and split by '/'
   const segments = pathname.split("/").filter(Boolean)
 
-  // If we're at /protected, show Dashboard
   if (segments.length === 1 && segments[0] === "protected") {
     return "Dashboard"
   }
 
-  // Get the last segment (the page name)
   const pageName = segments[segments.length - 1]
 
-  // Map path segments to readable titles
   const titleMap: Record<string, string> = {
     dashboard: "Dashboard",
     projects: "Projects",
@@ -32,7 +28,6 @@ function getPageTitle(pathname: string): string {
     settings: "Settings",
   }
 
-  // Return mapped title or capitalize the page name
   return titleMap[pageName] || pageName.charAt(0).toUpperCase() + pageName.slice(1)
 }
 

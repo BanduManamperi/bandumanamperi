@@ -1,7 +1,8 @@
 "use server";
 
 import { Resend } from "resend";
-import { STUDIO_EMAIL, WRITE_TOPICS } from "@/lib/studio";
+import { CONTACT_EMAIL, sentByBot } from "@/lib/inbox";
+import { WRITE_TOPICS } from "@/lib/studio";
 import { escapeHtml } from "@/lib/text";
 
 export type WriteState = {
@@ -9,13 +10,8 @@ export type WriteState = {
     ok?: boolean;
 };
 
-// An empty setting falls back to the studio, as an unset one does.
-const CONTACT_EMAIL = process.env.CONTACT_EMAIL || STUDIO_EMAIL;
-
-/** A message written to the studio from the site, sent on by email with the writer as the reply-to. */
 export async function sendMessage(_prev: WriteState, formData: FormData): Promise<WriteState> {
-    // The hidden field only a bot fills in: thank it and send nothing.
-    if (String(formData.get("company") ?? "").trim()) {
+    if (sentByBot(formData)) {
         return { ok: true };
     }
 

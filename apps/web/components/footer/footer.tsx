@@ -9,7 +9,6 @@ const Footer = () => {
         <footer className="border-t bg-background">
             <div className="max-w-7xl mx-auto px-6 lg:px-12 py-12 md:py-16">
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 md:gap-12 mb-12">
-                    {/* Brand */}
                     <div className="space-y-4">
                         <Link
                             href="/"
@@ -22,7 +21,6 @@ const Footer = () => {
                         </p>
                     </div>
 
-                    {/* Navigation */}
                     <div className="space-y-4">
                         <h3 className="font-heading text-sm font-semibold uppercase tracking-wider text-foreground">
                             Navigation
@@ -55,7 +53,6 @@ const Footer = () => {
                         </nav>
                     </div>
 
-                    {/* Social */}
                     <div className="space-y-4">
                         <h3 className="font-heading text-sm font-semibold uppercase tracking-wider text-foreground">
                             Connect
@@ -93,7 +90,6 @@ const Footer = () => {
                         </nav>
                     </div>
 
-                    {/* Contact Info */}
                     <div className="space-y-4">
                         <h3 className="font-heading text-sm font-semibold uppercase tracking-wider text-foreground">
                             Contact
@@ -116,7 +112,6 @@ const Footer = () => {
                     </div>
                 </div>
 
-                {/* Bottom Bar */}
                 <div className="pt-8 border-t">
                     <div className="flex flex-col md:flex-row justify-between items-center gap-4">
                         <p className="text-xs text-muted-foreground text-center md:text-left">

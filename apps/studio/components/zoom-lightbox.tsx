@@ -1,12 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import Image from "next/image";
 
-// A full-screen, lights-down inspection view - click to zoom in on the
-// brushwork at the point you clicked, click again to back out. Deliberately
-// plain black, independent of the room's own palette: this is the one
-// moment the surroundings should disappear entirely.
 export function ZoomLightbox({
     images,
     index,
@@ -24,7 +20,8 @@ export function ZoomLightbox({
     const [origin, setOrigin] = useState("50% 50%");
     const closeRef = useRef<HTMLButtonElement>(null);
 
-    useEffect(() => {
+    const lockPage = useCallback((node: HTMLDivElement | null) => {
+        if (!node) return;
         closeRef.current?.focus();
         const previousOverflow = document.body.style.overflow;
         document.body.style.overflow = "hidden";
@@ -38,21 +35,25 @@ export function ZoomLightbox({
         onIndexChange(next);
     };
 
-    useEffect(() => {
-        const onKey = (e: KeyboardEvent) => {
-            if (e.key === "Escape") onClose();
-            if (e.key === "ArrowRight" && index < images.length - 1) {
-                setZoomed(false);
-                onIndexChange(index + 1);
-            }
-            if (e.key === "ArrowLeft" && index > 0) {
-                setZoomed(false);
-                onIndexChange(index - 1);
-            }
-        };
-        document.addEventListener("keydown", onKey);
-        return () => document.removeEventListener("keydown", onKey);
-    }, [index, images.length, onIndexChange, onClose]);
+    const listenForKeys = useCallback(
+        (node: HTMLDivElement | null) => {
+            if (!node) return;
+            const onKey = (e: KeyboardEvent) => {
+                if (e.key === "Escape") onClose();
+                if (e.key === "ArrowRight" && index < images.length - 1) {
+                    setZoomed(false);
+                    onIndexChange(index + 1);
+                }
+                if (e.key === "ArrowLeft" && index > 0) {
+                    setZoomed(false);
+                    onIndexChange(index - 1);
+                }
+            };
+            document.addEventListener("keydown", onKey);
+            return () => document.removeEventListener("keydown", onKey);
+        },
+        [index, images.length, onIndexChange, onClose],
+    );
 
     const src = images[index];
     if (!src) return null;
@@ -67,6 +68,7 @@ export function ZoomLightbox({
 
     return (
         <div
+            ref={lockPage}
             role="dialog"
             aria-modal="true"
             aria-label={`${title}, enlarged`}
@@ -88,6 +90,7 @@ export function ZoomLightbox({
             </div>
 
             <div
+                ref={listenForKeys}
                 className={`relative flex-1 overflow-hidden ${zoomed ? "cursor-zoom-out" : "cursor-zoom-in"}`}
                 onClick={handleImageClick}
             >

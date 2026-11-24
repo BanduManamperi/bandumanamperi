@@ -7,7 +7,6 @@ export const metadata: Metadata = {
     description: "Custom framing, conservation, and restoration for paintings, works on paper, and sculpture, from Bandu Manamperi Home & Studio. Coming soon.",
 };
 
-// Set like a collection sheet, as in the catalogue: small monospaced capitals, widely spaced.
 const label = "font-mono text-[0.6875rem] uppercase tracking-[0.12em] text-foreground/75";
 
 const SERVICES = [
@@ -23,10 +22,6 @@ const SERVICES = [
     },
 ];
 
-// Framing and restoration, before it opens here: a sheet ruled like the
-// catalogue's, with the notice set low on the left like a wall label and
-// the two services it will cover listed beside it. Writing to the studio
-// opens a sheet over the page.
 export default function FramingAndRestorationPage() {
     return (
         <StudioFrame current="/framing-and-restoration" className="overflow-y-auto">
