@@ -2,6 +2,7 @@ import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getExhibitions, type Exhibition } from "@/lib/actions/exhibitions";
 import { getExhibitionImageUrl, generateExhibitionSlug } from "@/lib/utils/supabase-storage";
+import { linkPreviewImage } from "@/lib/utils/link-preview-image";
 import { getExhibitionScheduleStatus, getExhibitionYear } from "@bandumanamperi/types";
 import { DocumentSheet } from "@/components/sheet/document-sheet";
 import { ExhibitionDetail, type ExhibitionDetailData, type ExhibitionStatus } from "@/components/exhibitions/exhibition-detail";
@@ -73,7 +74,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     return {
         title: exhibition.name,
         description: exhibition.about?.slice(0, 160) || `${exhibition.name}, ${exhibition.venue}.`,
-        openGraph: { title: `${exhibition.name} | Bandu Manamperi`, images: cover ? [cover] : undefined },
+        openGraph: { title: `${exhibition.name} | Bandu Manamperi`, images: cover ? [linkPreviewImage(cover)] : undefined },
     };
 }
 

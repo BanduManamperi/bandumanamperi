@@ -4,6 +4,7 @@ import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { createClient } from "@/lib/supabase/client"
+import { uploadFile } from "@/lib/storage/upload-file"
 import {
   Dialog,
   DialogContent,
@@ -42,6 +43,8 @@ function slugify(text: string): string {
     .replace(/-+/g, "-")
     .trim()
 }
+
+const MAX_FEATURED_IMAGE_BYTES = 10 * 1024 * 1024
 
 const generateUniqueName = (file: File) => {
   const extension = file.name.split(".").pop() ?? ""
@@ -115,11 +118,6 @@ export function BlogForm({ isOpen, onClose, editingBlog }: BlogFormProps) {
       return
     }
 
-    if (file.size > 10 * 1024 * 1024) {
-      toast.error("Image size must be less than 10MB")
-      return
-    }
-
     setSelectedFile(file)
     const url = URL.createObjectURL(file)
     setPreviewUrl(url)
@@ -150,21 +148,13 @@ export function BlogForm({ isOpen, onClose, editingBlog }: BlogFormProps) {
       let featuredImageUrl = formData.featuredImageUrl
 
       if (selectedFile) {
-        const uniqueName = generateUniqueName(selectedFile)
-        const filePath = `blog-images/${uniqueName}`
-        const { error: uploadError } = await supabase.storage
-          .from("media")
-          .upload(filePath, selectedFile)
-
-        if (uploadError) {
-          throw uploadError
-        }
-
-        const { data: { publicUrl } } = supabase.storage
-          .from("media")
-          .getPublicUrl(filePath)
-
-        featuredImageUrl = publicUrl
+        const stored = await uploadFile(
+          "media",
+          selectedFile,
+          (prepared) => `blog-images/${generateUniqueName(prepared)}`,
+          { maxSizeBytes: MAX_FEATURED_IMAGE_BYTES }
+        )
+        featuredImageUrl = supabase.storage.from("media").getPublicUrl(stored.path).data.publicUrl
       }
 
       if (isEditing && editingBlog) {

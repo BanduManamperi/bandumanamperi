@@ -4,6 +4,7 @@ import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { createClient } from "@/lib/supabase/client"
+import { uploadFile } from "@/lib/storage/upload-file"
 import {
   Dialog,
   DialogContent,
@@ -32,6 +33,8 @@ interface MediaFormProps {
   onClose: (shouldRefresh?: boolean) => void
   editingMedia: MediaItem | null
 }
+
+const MAX_FILE_BYTES = 50 * 1024 * 1024
 
 const generateUniqueName = (file: File) => {
   const extension = file.name.split(".").pop() ?? ""
@@ -101,7 +104,8 @@ export function MediaForm({ isOpen, onClose, editingMedia }: MediaFormProps) {
     const file = e.target.files?.[0]
     if (!file) return
 
-    if (file.size > 50 * 1024 * 1024) {
+    const isStoredAsSelected = !file.type.startsWith("image/")
+    if (isStoredAsSelected && file.size > MAX_FILE_BYTES) {
       toast.error("File size must be less than 50MB")
       return
     }
@@ -110,8 +114,6 @@ export function MediaForm({ isOpen, onClose, editingMedia }: MediaFormProps) {
     setFormData((prev) => ({
       ...prev,
       fileType: getFileType(file.type) as any,
-      fileSize: file.size,
-      mimeType: file.type,
       title: prev.title || file.name.split(".")[0],
     }))
 
@@ -145,25 +147,21 @@ export function MediaForm({ isOpen, onClose, editingMedia }: MediaFormProps) {
     setIsLoading(true)
 
     try {
-      let fileUrl = formData.fileUrl
+      let { fileUrl, fileSize, mimeType } = formData
 
       if (selectedFile) {
-        const uniqueName = generateUniqueName(selectedFile)
-        const filePath = formData.folder ? `${formData.folder}/${uniqueName}` : uniqueName
-        
-        const { error: uploadError } = await supabase.storage
-          .from("media")
-          .upload(filePath, selectedFile)
-
-        if (uploadError) {
-          throw uploadError
-        }
-
-        const { data: { publicUrl } } = supabase.storage
-          .from("media")
-          .getPublicUrl(filePath)
-
-        fileUrl = publicUrl
+        const stored = await uploadFile(
+          "media",
+          selectedFile,
+          (prepared) => {
+            const uniqueName = generateUniqueName(prepared)
+            return formData.folder ? `${formData.folder}/${uniqueName}` : uniqueName
+          },
+          { maxSizeBytes: MAX_FILE_BYTES }
+        )
+        fileUrl = supabase.storage.from("media").getPublicUrl(stored.path).data.publicUrl
+        fileSize = stored.sizeBytes
+        mimeType = stored.mimeType
       }
 
       if (isEditing && editingMedia) {
@@ -171,12 +169,16 @@ export function MediaForm({ isOpen, onClose, editingMedia }: MediaFormProps) {
           id: editingMedia.id,
           ...formData,
           fileUrl,
+          fileSize,
+          mimeType,
         })
         toast.success("Media updated successfully")
       } else {
         await createMedia({
           ...formData,
           fileUrl,
+          fileSize,
+          mimeType,
         })
         toast.success("Media uploaded successfully")
       }

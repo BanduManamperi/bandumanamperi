@@ -2,6 +2,7 @@ import { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import Link from "next/link";
+import { linkPreviewImage } from "@/lib/utils/link-preview-image";
 import { displayDescription, getCatalogueEntry, getRelatedWorks, relationLabel, type CatalogueEntry } from "@/lib/data/artworks";
 import { SpreadGrid, SpreadPanel, SpreadRow, leftPage, rightPage } from "@/components/sheet/spread";
 import { Facts, TextLink, body, caption, display, title } from "@/components/sheet/type";
@@ -25,7 +26,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
         openGraph: {
             title: `${entry.title} | Bandu Manamperi`,
             description: entry.description || `${entry.title} by Bandu Manamperi.`,
-            images: entry.images[0] ? [entry.images[0]] : undefined,
+            images: entry.images[0] ? [linkPreviewImage(entry.images[0])] : undefined,
         },
     };
 }

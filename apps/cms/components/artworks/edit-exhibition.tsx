@@ -4,6 +4,8 @@ import { useState, useMemo, useCallback } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { createClient } from "@/lib/supabase/client"
+import { uploadFile } from "@/lib/storage/upload-file"
+import { AppError } from "@/lib/utils/error-handler"
 import {
     Drawer,
     DrawerContent,
@@ -177,28 +179,20 @@ export function EditExhibition({ open, onOpenChange, exhibition, artworks }: Edi
         setCoverImagePreview(null)
     }
 
-    const uploadCoverImage = async (): Promise<string | null | undefined> => {
+    const uploadCoverImage = async (): Promise<string | undefined> => {
         if (!newCoverImage) return undefined
 
         setIsUploadingImage(true)
         try {
-            const fileExt = newCoverImage.name.split(".").pop()
-            const fileName = `cover-${Date.now()}.${fileExt}`
-            const filePath = fileName
-
-            const { error: uploadError } = await supabase.storage
-                .from("exhibitions")
-                .upload(filePath, newCoverImage)
-
-            if (uploadError) {
-                throw uploadError
-            }
-
-            return filePath
+            const stored = await uploadFile("exhibitions", newCoverImage, (prepared) => {
+                const fileExt = prepared.name.split(".").pop()
+                return `cover-${Date.now()}.${fileExt}`
+            })
+            return stored.path
         } catch (error) {
             console.error("Error uploading cover image:", error)
-            toast.error("Failed to upload cover image")
-            return null
+            toast.error(error instanceof AppError ? error.message : "Failed to upload cover image")
+            return undefined
         } finally {
             setIsUploadingImage(false)
         }
@@ -240,22 +234,14 @@ export function EditExhibition({ open, onOpenChange, exhibition, artworks }: Edi
 
         for (const [index, file] of newExhibitionImages.entries()) {
             try {
-                const fileExt = file.name.split(".").pop()
-                const fileName = `img-${Date.now()}-${index}.${fileExt}`
-                const filePath = fileName
-
-                const { error: uploadError } = await supabase.storage
-                    .from("exhibitions")
-                    .upload(filePath, file)
-
-                if (uploadError) {
-                    throw uploadError
-                }
-
-                uploadedPaths.push(filePath)
+                const stored = await uploadFile("exhibitions", file, (prepared) => {
+                    const fileExt = prepared.name.split(".").pop()
+                    return `img-${Date.now()}-${index}.${fileExt}`
+                })
+                uploadedPaths.push(stored.path)
             } catch (error) {
                 console.error(`Error uploading exhibition image ${index}:`, error)
-                toast.error(`Failed to upload image ${index + 1}`)
+                toast.error(error instanceof AppError ? error.message : `Failed to upload image ${index + 1}`)
             }
         }
 

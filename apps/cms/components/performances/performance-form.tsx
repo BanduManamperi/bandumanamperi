@@ -6,7 +6,8 @@ import { toast } from "sonner"
 import { createClient } from "@/lib/supabase/client"
 import { useErrorReport } from "@/hooks/use-error-report"
 import { ErrorReportDialog } from "@/components/error-report-dialog"
-import { parseStorageError } from "@/lib/utils/error-handler"
+import { AppError, parseStorageError } from "@/lib/utils/error-handler"
+import { uploadFile } from "@/lib/storage/upload-file"
 import Image from "next/image"
 import {
   Dialog,
@@ -47,6 +48,9 @@ interface PerformanceFormProps {
   onClose: (shouldRefresh?: boolean) => void
   editingPerformance: Performance | null
 }
+
+const MAX_COVER_IMAGE_BYTES = 10 * 1024 * 1024
+const MAX_MEDIA_FILE_BYTES = 50 * 1024 * 1024
 
 const generateUniqueName = (file: File) => {
   const extension = file.name.split(".").pop() ?? ""
@@ -158,11 +162,6 @@ export function PerformanceForm({
     const file = e.target.files?.[0]
     if (!file) return
 
-    if (file.size > 10 * 1024 * 1024) {
-      toast.error("Cover image must be less than 10MB")
-      return
-    }
-
     if (!file.type.startsWith("image/")) {
       toast.error("Cover image must be an image file")
       return
@@ -178,7 +177,8 @@ export function PerformanceForm({
     if (files.length === 0) return
 
     const validFiles = files.filter((file) => {
-      if (file.size > 50 * 1024 * 1024) {
+      const isStoredAsSelected = !file.type.startsWith("image/")
+      if (isStoredAsSelected && file.size > MAX_MEDIA_FILE_BYTES) {
         toast.error(`${file.name} is too large (max 50MB)`)
         return false
       }
@@ -260,46 +260,36 @@ export function PerformanceForm({
       let coverImagePath = formData.coverImage
 
       if (selectedCoverImage) {
-        const maxSize = 50 * 1024 * 1024
-        if (selectedCoverImage.size > maxSize) {
-          throw new Error(`Cover image is too large. Maximum size is 50MB. Your file is ${(selectedCoverImage.size / 1024 / 1024).toFixed(2)}MB.`)
-        }
-
-        const uniqueName = generateUniqueName(selectedCoverImage)
-        const { error: uploadError } = await supabase.storage
-          .from("performances")
-          .upload(uniqueName, selectedCoverImage)
-
-        if (uploadError) {
-          const storageError = parseStorageError(uploadError, selectedCoverImage.name)
+        try {
+          const stored = await uploadFile("performances", selectedCoverImage, generateUniqueName, {
+            maxSizeBytes: MAX_COVER_IMAGE_BYTES,
+          })
+          coverImagePath = stored.path
+        } catch (uploadError) {
           console.error("Cover image upload error:", uploadError)
-          throw storageError
+          throw uploadError instanceof AppError
+            ? uploadError
+            : parseStorageError(uploadError, selectedCoverImage.name)
         }
-        coverImagePath = uniqueName
       }
 
       const newMediaPaths: string[] = []
       const uploadErrors: string[] = []
       
       for (const file of selectedMediaFiles) {
-        const maxSize = 50 * 1024 * 1024
-        if (file.size > maxSize) {
-          uploadErrors.push(`${file.name}: Too large (${(file.size / 1024 / 1024).toFixed(2)}MB)`)
-          continue
-        }
-
-        const uniqueName = generateUniqueName(file)
-        const { error: uploadError } = await supabase.storage
-          .from("performances")
-          .upload(uniqueName, file)
-
-        if (uploadError) {
+        try {
+          const stored = await uploadFile("performances", file, generateUniqueName, {
+            maxSizeBytes: MAX_MEDIA_FILE_BYTES,
+          })
+          newMediaPaths.push(stored.path)
+        } catch (uploadError) {
           console.error("Error uploading media file:", uploadError)
-          const storageError = parseStorageError(uploadError, file.name)
-          uploadErrors.push(`${file.name}: ${storageError.message}`)
-          continue
+          uploadErrors.push(
+            uploadError instanceof AppError
+              ? uploadError.message
+              : `${file.name}: ${parseStorageError(uploadError, file.name).message}`
+          )
         }
-        newMediaPaths.push(uniqueName)
       }
 
       if (uploadErrors.length > 0) {

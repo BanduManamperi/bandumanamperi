@@ -4,6 +4,8 @@ import { useState, useMemo } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { createClient } from "@/lib/supabase/client"
+import { uploadFile } from "@/lib/storage/upload-file"
+import { AppError } from "@/lib/utils/error-handler"
 import {
     Drawer,
     DrawerContent,
@@ -118,22 +120,14 @@ export function AddExhibition({ open, onOpenChange, artworks }: AddExhibitionPro
 
         setIsUploadingImage(true)
         try {
-            const fileExt = coverImage.name.split(".").pop()
-            const fileName = `cover-${Date.now()}.${fileExt}`
-            const filePath = fileName
-
-            const { error: uploadError } = await supabase.storage
-                .from("exhibitions")
-                .upload(filePath, coverImage)
-
-            if (uploadError) {
-                throw uploadError
-            }
-
-            return filePath
+            const stored = await uploadFile("exhibitions", coverImage, (prepared) => {
+                const fileExt = prepared.name.split(".").pop()
+                return `cover-${Date.now()}.${fileExt}`
+            })
+            return stored.path
         } catch (error) {
             console.error("Error uploading cover image:", error)
-            toast.error("Failed to upload cover image")
+            toast.error(error instanceof AppError ? error.message : "Failed to upload cover image")
             return null
         } finally {
             setIsUploadingImage(false)
@@ -172,22 +166,14 @@ export function AddExhibition({ open, onOpenChange, artworks }: AddExhibitionPro
 
         for (const [index, file] of exhibitionImages.entries()) {
             try {
-                const fileExt = file.name.split(".").pop()
-                const fileName = `img-${Date.now()}-${index}.${fileExt}`
-                const filePath = fileName
-
-                const { error: uploadError } = await supabase.storage
-                    .from("exhibitions")
-                    .upload(filePath, file)
-
-                if (uploadError) {
-                    throw uploadError
-                }
-
-                uploadedPaths.push(filePath)
+                const stored = await uploadFile("exhibitions", file, (prepared) => {
+                    const fileExt = prepared.name.split(".").pop()
+                    return `img-${Date.now()}-${index}.${fileExt}`
+                })
+                uploadedPaths.push(stored.path)
             } catch (error) {
                 console.error(`Error uploading exhibition image ${index}:`, error)
-                toast.error(`Failed to upload image ${index + 1}`)
+                toast.error(error instanceof AppError ? error.message : `Failed to upload image ${index + 1}`)
             }
         }
 

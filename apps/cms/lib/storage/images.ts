@@ -1,6 +1,8 @@
 "use client"
 
 import { createClient } from "@/lib/supabase/client"
+import { uploadFile } from "@/lib/storage/upload-file"
+import { AppError } from "@/lib/utils/error-handler"
 
 const BUCKET = "artworks"
 
@@ -12,21 +14,17 @@ function uniqueName(file: File): string {
 }
 
 export async function uploadImage(file: File, folder: ImageFolder): Promise<string> {
-  const supabase = createClient()
-  const path = `${folder}/${uniqueName(file)}`
-
-  const { error } = await supabase.storage.from(BUCKET).upload(path, file, {
-    cacheControl: "3600",
-    upsert: false,
-  })
-  if (error) {
-    if (error.message.includes("row-level security")) {
+  try {
+    const { path } = await uploadFile(BUCKET, file, (prepared) => `${folder}/${uniqueName(prepared)}`)
+    return createClient().storage.from(BUCKET).getPublicUrl(path).data.publicUrl
+  } catch (error) {
+    if (error instanceof AppError) throw error
+    const reason = error instanceof Error ? error.message : String(error)
+    if (reason.includes("row-level security")) {
       throw new Error("You're not allowed to upload images. Sign in again and retry.")
     }
-    throw new Error(`Couldn't upload ${file.name}: ${error.message}`)
+    throw new Error(`Couldn't upload ${file.name}: ${reason}`)
   }
-
-  return supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl
 }
 
 export async function discardUploads(publicUrls: string[]): Promise<void> {

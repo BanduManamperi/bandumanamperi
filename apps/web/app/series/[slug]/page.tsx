@@ -2,6 +2,7 @@ import { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { getSeriesWithWorks } from "@/lib/data/artworks";
+import { linkPreviewImage } from "@/lib/utils/link-preview-image";
 import { SpreadGrid, SpreadPanel, SpreadRow, belowStandfirst, footStandfirst, leftPage, rightPageBleed } from "@/components/sheet/spread";
 import { Facts, TextLink, body, caption, display } from "@/components/sheet/type";
 import { WorkSpreadPanel } from "@/components/artworks/work-spread";
@@ -18,7 +19,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
         description: result.series.description?.slice(0, 160) || `${result.series.name}, a series by Bandu Manamperi.`,
         openGraph: {
             title: `${result.series.name} | Bandu Manamperi`,
-            images: result.series.coverImage ? [result.series.coverImage] : undefined,
+            images: result.series.coverImage ? [linkPreviewImage(result.series.coverImage)] : undefined,
         },
     };
 }
