@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import {
@@ -37,147 +37,122 @@ import { findTitleMatches, resolveTitleDecision, type TitleMatch } from "@/lib/a
 import { discardUploads, uploadImage } from "@/lib/storage/images"
 import { TitleChoice, type TitleChoiceValue } from "@/components/artworks/title-choice"
 import { ImageList, imagesFromArtwork, type ImageItem } from "@/components/artworks/form/image-list"
-import { SeriesPicker, type SeriesPick } from "@/components/artworks/form/series-picker"
+import { SeriesPicker, type SeriesOption, type SeriesPick } from "@/components/artworks/form/series-picker"
 import { ExhibitionPicker } from "@/components/artworks/form/exhibition-picker"
 import { generateSlug, validateSlug } from "@/lib/utils/slug"
+import type { Exhibition } from "@/lib/actions/exhibitions"
 
 interface ArtworkFormProps {
   artwork?: Artwork | null
   open: boolean
   onOpenChange: (open: boolean) => void
+  series: SeriesOption[]
+  exhibitions: Exhibition[]
 }
 
-export function ArtworkForm({ artwork, open, onOpenChange }: ArtworkFormProps) {
+function imagesFor(artwork: Artwork | null | undefined): ImageItem[] {
+  return artwork ? imagesFromArtwork(artwork.thumbnailPath, artwork.media) : []
+}
+
+function seriesPickFor(artwork: Artwork | null | undefined): SeriesPick {
+  return { seriesId: artwork?.seriesId ?? null, seriesNumber: artwork?.seriesNumber ?? null }
+}
+
+function artworkFormData(artwork: Artwork | null | undefined): ArtworkInsert {
+  if (!artwork) {
+    return {
+      title: null,
+      year: null,
+      description: null,
+      link: null,
+      featured: false,
+      category: null,
+      medium: null,
+      width: null,
+      height: null,
+      depth: null,
+      unit: "cm",
+      slug: null,
+      status: "draft",
+      tags: [],
+      series: null,
+      materials: null,
+      technique: null,
+      location: null,
+      availability: "available",
+      price: null,
+      currency: "USD",
+      priceUponRequest: false,
+      collectorName: null,
+      sortOrder: 0,
+      thumbnailPath: null,
+      artistNotes: null,
+      dateCreated: null,
+      exhibitionHistory: [],
+      media: [],
+    }
+  }
+  return {
+    title: artwork.title,
+    year: artwork.year,
+    description: artwork.description,
+    link: artwork.link,
+    featured: artwork.featured,
+    category: artwork.category,
+    medium: artwork.medium,
+    width: artwork.width,
+    height: artwork.height,
+    depth: artwork.depth,
+    unit: artwork.unit,
+    slug: artwork.slug,
+    status: artwork.status,
+    tags: artwork.tags || [],
+    series: artwork.series,
+    materials: artwork.materials,
+    technique: artwork.technique,
+    location: artwork.location,
+    availability: artwork.availability,
+    price: artwork.price,
+    currency: artwork.currency,
+    priceUponRequest: artwork.priceUponRequest,
+    collectorName: artwork.collectorName,
+    sortOrder: artwork.sortOrder,
+    thumbnailPath: artwork.thumbnailPath,
+    artistNotes: artwork.artistNotes,
+    dateCreated: artwork.dateCreated,
+    exhibitionHistory: artwork.exhibitionHistory || [],
+    media: artwork.media || [],
+  }
+}
+
+export function ArtworkForm({ artwork, open, onOpenChange, series, exhibitions }: ArtworkFormProps) {
   const router = useRouter()
   const isEditing = !!artwork
 
-  const [formData, setFormData] = useState<ArtworkInsert>({
-    title: null,
-    year: null,
-    description: null,
-    link: null,
-    featured: false,
-    category: null,
-    medium: null,
-    width: null,
-    height: null,
-    depth: null,
-    unit: "cm",
-    slug: null,
-    status: "draft",
-    tags: [],
-    series: null,
-    materials: null,
-    technique: null,
-    location: null,
-    availability: "available",
-    price: null,
-    currency: "USD",
-    priceUponRequest: false,
-    collectorName: null,
-    sortOrder: 0,
-    thumbnailPath: null,
-    artistNotes: null,
-    dateCreated: null,
-    exhibitionHistory: [],
-    media: [],
-  })
+  const [formData, setFormData] = useState<ArtworkInsert>(() => artworkFormData(artwork))
 
   const [isLoading, setIsLoading] = useState(false)
-  // Duplicate-title check: the title that was checked, what it matched, and the user's answer
   const [checkedTitle, setCheckedTitle] = useState<string | null>(null)
   const [titleMatch, setTitleMatch] = useState<TitleMatch | null>(null)
   const [titleChoice, setTitleChoice] = useState<TitleChoiceValue>({ kind: null, number: 1, editionSize: null })
   const [tagInput, setTagInput] = useState("")
-  // The work's images in order; the first is the main image
-  const [images, setImages] = useState<ImageItem[]>([])
-  const [seriesPick, setSeriesPick] = useState<SeriesPick>({ seriesId: null, seriesNumber: null })
-  const [autoGenerateSlug, setAutoGenerateSlug] = useState(true)
-  const [exhibitionHistory, setExhibitionHistory] = useState<ExhibitionHistory[]>([])
+  const [images, setImages] = useState<ImageItem[]>(() => imagesFor(artwork))
+  const [seriesPick, setSeriesPick] = useState<SeriesPick>(seriesPickFor(artwork))
+  const [autoGenerateSlug, setAutoGenerateSlug] = useState(!artwork)
+  const [exhibitionHistory, setExhibitionHistory] = useState<ExhibitionHistory[]>(artwork?.exhibitionHistory || [])
 
-  useEffect(() => {
-    if (artwork) {
-      setFormData({
-        title: artwork.title,
-        year: artwork.year,
-        description: artwork.description,
-        link: artwork.link,
-        featured: artwork.featured,
-        category: artwork.category,
-        medium: artwork.medium,
-        width: artwork.width,
-        height: artwork.height,
-        depth: artwork.depth,
-        unit: artwork.unit,
-        slug: artwork.slug,
-        status: artwork.status,
-        tags: artwork.tags || [],
-        series: artwork.series,
-        materials: artwork.materials,
-        technique: artwork.technique,
-        location: artwork.location,
-        availability: artwork.availability,
-        price: artwork.price,
-        currency: artwork.currency,
-        priceUponRequest: artwork.priceUponRequest,
-        collectorName: artwork.collectorName,
-        sortOrder: artwork.sortOrder,
-        thumbnailPath: artwork.thumbnailPath,
-        artistNotes: artwork.artistNotes,
-        dateCreated: artwork.dateCreated,
-        exhibitionHistory: artwork.exhibitionHistory || [],
-        media: artwork.media || [],
-      })
-      setAutoGenerateSlug(false)
-      setImages(imagesFromArtwork(artwork.thumbnailPath, artwork.media))
-      setSeriesPick({ seriesId: artwork.seriesId ?? null, seriesNumber: artwork.seriesNumber ?? null })
-      setExhibitionHistory(artwork.exhibitionHistory || [])
-    } else {
-      setFormData({
-        title: null,
-        year: null,
-        description: null,
-        link: null,
-        featured: false,
-        category: null,
-        medium: null,
-        width: null,
-        height: null,
-        depth: null,
-        unit: "cm",
-        slug: null,
-        status: "draft",
-        tags: [],
-        series: null,
-        materials: null,
-        technique: null,
-        location: null,
-        availability: "available",
-        price: null,
-        currency: "USD",
-        priceUponRequest: false,
-        collectorName: null,
-        sortOrder: 0,
-        thumbnailPath: null,
-        artistNotes: null,
-        dateCreated: null,
-        exhibitionHistory: [],
-        media: [],
-      })
-      setAutoGenerateSlug(true)
-      setImages([])
-      setSeriesPick({ seriesId: null, seriesNumber: null })
-      setExhibitionHistory([])
-    }
-  }, [artwork, open])
+  const [resetFor, setResetFor] = useState({ artwork, open })
+  if (resetFor.artwork !== artwork || resetFor.open !== open) {
+    setResetFor({ artwork, open })
+    setFormData(artworkFormData(artwork))
+    setAutoGenerateSlug(!artwork)
+    setImages(imagesFor(artwork))
+    setSeriesPick(seriesPickFor(artwork))
+    setExhibitionHistory(artwork?.exhibitionHistory || [])
+  }
 
-  // Auto-generate slug from title
-  useEffect(() => {
-    if (autoGenerateSlug && formData.title) {
-      const slug = generateSlug(formData.title)
-      setFormData((prev) => ({ ...prev, slug }))
-    }
-  }, [formData.title, autoGenerateSlug])
+  const withSlug = (data: ArtworkInsert): ArtworkInsert =>
+    data.title ? { ...data, slug: generateSlug(data.title) } : data
 
   const handleAddTag = () => {
     if (tagInput.trim()) {
@@ -202,7 +177,6 @@ export function ArtworkForm({ artwork, open, onOpenChange }: ArtworkFormProps) {
     let uploadedThisSave: string[] = []
 
     try {
-      // Validate required fields
       if (!formData.title) {
         toast.error("Title is required")
         return
@@ -213,7 +187,6 @@ export function ArtworkForm({ artwork, open, onOpenChange }: ArtworkFormProps) {
         return
       }
 
-      // A title already in use must be answered: edition, version, series or separate work
       const sameAsBefore = isEditing && formData.title.trim().toLowerCase() === (artwork?.title ?? "").trim().toLowerCase()
       if (!sameAsBefore) {
         if (checkedTitle !== formData.title) {
@@ -231,7 +204,6 @@ export function ArtworkForm({ artwork, open, onOpenChange }: ArtworkFormProps) {
         }
       }
 
-      // Upload new images in list order; the first image is the main one
       uploadedThisSave = []
       const imageUrls: string[] = []
       for (const [index, item] of images.entries()) {
@@ -256,11 +228,9 @@ export function ArtworkForm({ artwork, open, onOpenChange }: ArtworkFormProps) {
 
       const artworkData: ArtworkInsert = {
         ...formData,
-        // The series is set by its id; the database fills in the name
         series: undefined,
         seriesId: seriesPick.seriesId,
         seriesNumber: seriesPick.seriesId ? seriesPick.seriesNumber : null,
-        // A duplicate-title decision (edition, version, series) wins over the picker
         ...relation,
         thumbnailPath: imageUrls[0] ?? null,
         media: imageUrls,
@@ -308,7 +278,6 @@ export function ArtworkForm({ artwork, open, onOpenChange }: ArtworkFormProps) {
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-6">
-          {/* Basic Information */}
           <div className="space-y-4">
             <h3 className="text-sm font-semibold">Basic Information</h3>
             <div className="grid grid-cols-2 gap-4">
@@ -318,7 +287,10 @@ export function ArtworkForm({ artwork, open, onOpenChange }: ArtworkFormProps) {
                   id="title"
                   value={formData.title || ""}
                   onChange={(e) =>
-                    setFormData((prev) => ({ ...prev, title: e.target.value }))
+                    setFormData((prev) => {
+                      const next = { ...prev, title: e.target.value }
+                      return autoGenerateSlug ? withSlug(next) : next
+                    })
                   }
                   required
                 />
@@ -363,7 +335,6 @@ export function ArtworkForm({ artwork, open, onOpenChange }: ArtworkFormProps) {
             </div>
           </div>
 
-          {/* Categorization */}
           <div className="space-y-4">
             <h3 className="text-sm font-semibold">Categorization</h3>
             <div className="grid grid-cols-2 gap-4">
@@ -391,7 +362,7 @@ export function ArtworkForm({ artwork, open, onOpenChange }: ArtworkFormProps) {
                 />
               </div>
             </div>
-            <SeriesPicker value={seriesPick} onChange={setSeriesPick} disabled={isLoading} />
+            <SeriesPicker initialSeries={series} value={seriesPick} onChange={setSeriesPick} disabled={isLoading} />
             <div className="space-y-2">
               <Label htmlFor="tags">Tags</Label>
               <div className="flex gap-2">
@@ -428,7 +399,6 @@ export function ArtworkForm({ artwork, open, onOpenChange }: ArtworkFormProps) {
             </div>
           </div>
 
-          {/* Dimensions */}
           <div className="space-y-4">
             <h3 className="text-sm font-semibold">Dimensions</h3>
             <div className="grid grid-cols-4 gap-4">
@@ -499,7 +469,6 @@ export function ArtworkForm({ artwork, open, onOpenChange }: ArtworkFormProps) {
             </div>
           </div>
 
-          {/* Additional Details */}
           <div className="space-y-4">
             <h3 className="text-sm font-semibold">Additional Details</h3>
             <div className="grid grid-cols-2 gap-4">
@@ -557,7 +526,6 @@ export function ArtworkForm({ artwork, open, onOpenChange }: ArtworkFormProps) {
             </div>
           </div>
 
-          {/* Status & Settings */}
           <div className="space-y-4">
             <h3 className="text-sm font-semibold">Status & Settings</h3>
             <div className="grid grid-cols-3 gap-4">
@@ -711,7 +679,10 @@ export function ArtworkForm({ artwork, open, onOpenChange }: ArtworkFormProps) {
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={() => setAutoGenerateSlug(true)}
+                  onClick={() => {
+                    setAutoGenerateSlug(true)
+                    setFormData(withSlug)
+                  }}
                 >
                   Auto
                 </Button>
@@ -731,13 +702,12 @@ export function ArtworkForm({ artwork, open, onOpenChange }: ArtworkFormProps) {
             </div>
           </div>
 
-          {/* Images */}
           <div className="space-y-3">
             <h3 className="text-sm font-semibold">Images</h3>
             <ImageList images={images} onChange={setImages} disabled={isLoading} />
           </div>
 
-          <ExhibitionPicker value={exhibitionHistory} onChange={setExhibitionHistory} disabled={isLoading} />
+          <ExhibitionPicker exhibitions={exhibitions} value={exhibitionHistory} onChange={setExhibitionHistory} disabled={isLoading} />
 
           {titleMatch && checkedTitle === formData.title && (
             <TitleChoice

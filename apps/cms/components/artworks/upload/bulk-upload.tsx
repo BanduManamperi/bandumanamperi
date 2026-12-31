@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useMemo, useRef, useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import { toast } from "sonner"
@@ -39,7 +39,6 @@ import {
 } from "@/components/artworks/title-choice"
 import { cn } from "@/lib/utils"
 
-// Browsers can't preview these, so they'd upload as broken images
 const UNSUPPORTED = /\.(heic|heif|tiff?|raw|cr2|nef|dng)$/i
 const PARALLEL_UPLOADS = 3
 const NO_SERIES = "none"
@@ -50,12 +49,9 @@ type Row = {
   key: string
   file: File
   preview: string
-  /** Blank means "Untitled" */
   title: string
-  /** Per-work overrides; blank falls back to the shared value */
   year: string
   medium: string
-  /** null while checking, [] when the title is new */
   matches: TitleMatch[] | null
   choice: TitleChoiceValue
   phase: Phase
@@ -65,6 +61,12 @@ type Row = {
 }
 
 const EMPTY_CHOICE: TitleChoiceValue = { kind: null, number: 1, editionSize: null }
+
+function warnBeforeLeaving() {
+  const warn = (e: BeforeUnloadEvent) => e.preventDefault()
+  window.addEventListener("beforeunload", warn)
+  return () => window.removeEventListener("beforeunload", warn)
+}
 
 function normalise(title: string) {
   return title.trim().replace(/\s+/g, " ").toLowerCase()
@@ -79,7 +81,6 @@ function fileStem(file: File) {
   return file.name.replace(/\.[^.]+$/, "")
 }
 
-/** The work a row's title collides with: a saved work first, else an earlier row in this upload. */
 function originalFor(row: Row, index: number, rows: Row[]): { original: TitleChoiceOriginal; batchIndex?: number } | null {
   if (isUntitled(row.title)) return null
   const saved = row.matches?.[0]
@@ -102,7 +103,6 @@ function originalFor(row: Row, index: number, rows: Row[]): { original: TitleCho
   const wanted = normalise(row.title)
   const firstIndex = rows.findIndex((r) => normalise(r.title) === wanted)
   if (firstIndex === -1 || firstIndex >= index) return null
-  // Number after the earlier rows that already chose the same kind
   const earlier = rows.slice(firstIndex + 1, index).filter((r) => normalise(r.title) === wanted)
   const used = (kind: string) => earlier.filter((r) => r.choice.kind === kind).length
   return {
@@ -147,20 +147,8 @@ export function BulkUpload({ initialSeries, preselectedSeriesId }: { initialSeri
 
   const selectedSeries = seriesList.find((s) => s.id === seriesId) ?? null
 
-  // Warn before leaving mid-upload
-  useEffect(() => {
-    if (!isRunning) return
-    const warn = (e: BeforeUnloadEvent) => e.preventDefault()
-    window.addEventListener("beforeunload", warn)
-    return () => window.removeEventListener("beforeunload", warn)
-  }, [isRunning])
-
-  // Free preview URLs when the page goes away
-  const rowsRef = useRef(rows)
-  useEffect(() => {
-    rowsRef.current = rows
-  }, [rows])
-  useEffect(() => () => rowsRef.current.forEach((r) => URL.revokeObjectURL(r.preview)), [])
+  const previews = useRef(new Set<string>())
+  const freePreviewsOnLeave = useCallback(() => () => previews.current.forEach((url) => URL.revokeObjectURL(url)), [])
 
   const updateRow = (key: string, patch: Partial<Row>) =>
     setRows((prev) => prev.map((r) => (r.key === key ? { ...r, ...patch } : r)))
@@ -178,7 +166,6 @@ export function BulkUpload({ initialSeries, preselectedSeriesId }: { initialSeri
       setTimeout(() => {
         findTitleMatches(title)
           .then((matches) =>
-            // Ignore a reply for a title the user has since changed
             setRows((prev) => prev.map((r) => (r.key === key && r.title === title ? { ...r, matches } : r)))
           )
           .catch(() => updateRow(key, { matches: [] }))
@@ -194,13 +181,14 @@ export function BulkUpload({ initialSeries, preselectedSeriesId }: { initialSeri
         `${unsupported.length} file${unsupported.length === 1 ? "" : "s"} skipped: ${unsupported.map((f) => f.name).join(", ")}. Export as JPEG or PNG first.`
       )
     }
-    const accepted = files.filter((f) => !unsupported.includes(f))
+    const accepted = files.filter((f) => !unsupported.includes(f)).map((file) => ({ file, preview: URL.createObjectURL(file) }))
+    accepted.forEach(({ preview }) => previews.current.add(preview))
     setRows((prev) => [
       ...prev,
-      ...accepted.map((file) => ({
+      ...accepted.map(({ file, preview }) => ({
         key: crypto.randomUUID(),
         file,
-        preview: URL.createObjectURL(file),
+        preview,
         title: "",
         year: "",
         medium: "",
@@ -214,7 +202,10 @@ export function BulkUpload({ initialSeries, preselectedSeriesId }: { initialSeri
   const removeRow = (key: string) => {
     setRows((prev) => {
       const row = prev.find((r) => r.key === key)
-      if (row) URL.revokeObjectURL(row.preview)
+      if (row) {
+        URL.revokeObjectURL(row.preview)
+        previews.current.delete(row.preview)
+      }
       return prev.filter((r) => r.key !== key)
     })
   }
@@ -233,13 +224,11 @@ export function BulkUpload({ initialSeries, preselectedSeriesId }: { initialSeri
       return
     }
     setIsRunning(true)
-    // Snapshot: rows still to do, in order, with their prompts
     const queue = rows.map((row, index) => ({ row, index, prompt: prompts[index] })).filter((q) => q.row.phase !== "done")
     const urls = new Map<string, string>()
     let saved = 0
     let failedCount = 0
 
-    // 1. Images, a few at a time
     let next = 0
     const worker = async () => {
       while (next < queue.length) {
@@ -261,7 +250,6 @@ export function BulkUpload({ initialSeries, preselectedSeriesId }: { initialSeri
     }
     await Promise.all(Array.from({ length: PARALLEL_UPLOADS }, worker))
 
-    // 2. Records, in order, so later works can point at earlier ones
     const createdIds = new Map<number, string>(rows.map((r, i) => [i, r.createdId]).filter((e): e is [number, string] => Boolean(e[1])))
     let seriesCounter = seriesId !== NO_SERIES && numberInSeries ? await getNextSeriesNumber(seriesId) : null
 
@@ -352,7 +340,7 @@ export function BulkUpload({ initialSeries, preselectedSeriesId }: { initialSeri
   }
 
   return (
-    <div className="flex flex-col gap-6 px-4 py-4 md:py-6 lg:px-6">
+    <div ref={freePreviewsOnLeave} className="flex flex-col gap-6 px-4 py-4 md:py-6 lg:px-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <Link href="/protected/artworks" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
@@ -363,7 +351,6 @@ export function BulkUpload({ initialSeries, preselectedSeriesId }: { initialSeri
         </div>
       </div>
 
-      {/* Step 1: where they go and what they share */}
       <section className="grid gap-6 rounded-lg border p-4 lg:grid-cols-2">
         <div className="space-y-4">
           <h3 className="text-sm font-semibold">1. Series and shared details</h3>
@@ -459,7 +446,6 @@ export function BulkUpload({ initialSeries, preselectedSeriesId }: { initialSeri
         </div>
       </section>
 
-      {/* Step 2: the images */}
       <section className="space-y-4">
         <h3 className="text-sm font-semibold">2. Images</h3>
         <div
@@ -604,8 +590,7 @@ export function BulkUpload({ initialSeries, preselectedSeriesId }: { initialSeri
         )}
       </section>
 
-      {/* Footer */}
-      <div className="sticky bottom-0 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t bg-background/95 px-4 py-3 backdrop-blur lg:-mx-6 lg:px-6">
+      <div ref={isRunning ? warnBeforeLeaving : undefined} className="sticky bottom-0 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t bg-background/95 px-4 py-3 backdrop-blur lg:-mx-6 lg:px-6">
         <p className="text-sm text-muted-foreground">
           {rows.length === 0
             ? "No images yet"

@@ -9,15 +9,12 @@ export const metadata: Metadata = {
         "The home and working studio of Sri Lankan contemporary artist Bandu Manamperi in Bandaragama, Sri Lanka, bringing together his artistic practice and his work in framing, conservation and restoration.",
 };
 
-// Set like a collection sheet, as in the catalogue: small monospaced capitals, widely spaced.
 const label = "font-mono text-[0.6875rem] uppercase tracking-[0.12em] text-foreground/75";
 const body = "text-[0.9375rem] leading-relaxed text-foreground/80";
-/** Paragraphs of an entry, set to a comfortable measure. */
 const prose = `max-w-[38rem] space-y-4 ${body}`;
 const link =
     "inline-block text-[0.875rem] font-medium text-foreground underline decoration-foreground/40 underline-offset-[5px] transition-colors hover:decoration-foreground";
 
-/** Facts set like a wall label: the name in small capitals, the value beside it. */
 function Facts({ items }: { items: [string, string][] }) {
     return (
         <dl className="grid grid-cols-[9.5rem_minmax(0,1fr)] items-baseline gap-x-4 gap-y-2.5">
@@ -31,11 +28,6 @@ function Facts({ items }: { items: [string, string][] }) {
     );
 }
 
-/**
- * One numbered entry: the number and its name on the left, as in the
- * catalogue, and the entry beside them. On a phone the entry runs the full
- * width beneath the two, so the longer ones are not squeezed into a column.
- */
 function Entry({ number, title, children }: { number: string; title: string; children: React.ReactNode }) {
     return (
         <li className="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-x-4 border-t border-foreground/15 py-[clamp(1.75rem,3.5vw,2.75rem)] lg:grid-cols-[3.5rem_15rem_minmax(0,1fr)] lg:gap-x-8">
@@ -46,9 +38,6 @@ function Entry({ number, title, children }: { number: string; title: string; chi
     );
 }
 
-// About the home and studio: a sheet ruled like the catalogue's, opening on
-// one serif sentence, with the artistic practice, the framing and
-// conservation work, the house, and the artist as numbered entries beneath it.
 export default function About() {
     return (
         <StudioFrame current="/about" className="overflow-y-auto">
@@ -147,7 +136,6 @@ export default function About() {
                             </p>
                         </div>
 
-                        {/* The smaller photograph hangs with the house's details beside it, low, like a work and its label. */}
                         <div className="mt-10 flex flex-col gap-6 sm:flex-row sm:items-end sm:gap-8">
                             <figure className="w-[12rem] shrink-0">
                                 <div className="relative aspect-[592/711] w-full overflow-hidden bg-border">
@@ -201,7 +189,6 @@ export default function About() {
                     </Entry>
                 </ol>
 
-                {/* The dark rule closes the last entry, as the one under the title opens the first. */}
                 <hr className="border-foreground/60" />
             </div>
         </StudioFrame>

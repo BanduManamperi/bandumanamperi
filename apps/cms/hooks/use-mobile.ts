@@ -9,8 +9,6 @@ function subscribe(onChange: () => void) {
   return () => mql.removeEventListener("change", onChange)
 }
 
-// The server can't know the width, so hydration renders the desktop layout
-// (matching the server HTML) and React switches to the real value right after.
 export function useIsMobile() {
   return React.useSyncExternalStore(
     subscribe,

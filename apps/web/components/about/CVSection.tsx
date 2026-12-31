@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useCallback, useState } from 'react';
 import { CVData, CVEntry } from '@/lib/data/cv';
 import { cn } from '@/lib/utils';
 
@@ -13,8 +13,6 @@ const NAV_SECTIONS = [
 ];
 
 const PREVIEW_COUNT = 7;
-
-// ── Entry row ─────────────────────────────────────────────────────────────────
 
 function EntryRow({ entry, italic = false }: { entry: CVEntry; italic?: boolean }) {
     return (
@@ -35,8 +33,6 @@ function EntryRow({ entry, italic = false }: { entry: CVEntry; italic?: boolean 
         </div>
     );
 }
-
-// ── Entry list with show-more ─────────────────────────────────────────────────
 
 function EntryList({ entries, italic = false }: { entries: CVEntry[]; italic?: boolean }) {
     const [expanded, setExpanded] = useState(false);
@@ -62,8 +58,6 @@ function EntryList({ entries, italic = false }: { entries: CVEntry[]; italic?: b
     );
 }
 
-// ── Section block ─────────────────────────────────────────────────────────────
-
 function SectionBlock({
     id,
     title,
@@ -83,8 +77,6 @@ function SectionBlock({
     );
 }
 
-// ── Sub-section label ─────────────────────────────────────────────────────────
-
 function SubLabel({ children }: { children: React.ReactNode }) {
     return (
         <p className="text-[0.75rem] text-muted-foreground mb-2">
@@ -93,9 +85,6 @@ function SubLabel({ children }: { children: React.ReactNode }) {
     );
 }
 
-// ── Main component ────────────────────────────────────────────────────────────
-
-// Walk up the DOM to find the nearest vertically-scrollable ancestor.
 function getScrollParent(node: HTMLElement | null): HTMLElement | null {
     let el = node?.parentElement ?? null;
     while (el) {
@@ -111,8 +100,8 @@ function getScrollParent(node: HTMLElement | null): HTMLElement | null {
 export function CVSection({ cvData }: { cvData: CVData }) {
     const [activeSection, setActiveSection] = useState('education');
 
-    useEffect(() => {
-        const first = document.getElementById(NAV_SECTIONS[0].id);
+    const followScroll = useCallback((node: HTMLDivElement | null) => {
+        const first = node && document.getElementById(NAV_SECTIONS[0].id);
         if (!first) return;
 
         const scroller = getScrollParent(first);
@@ -123,8 +112,6 @@ export function CVSection({ cvData }: { cvData: CVData }) {
             const viewHeight = scroller ? scroller.clientHeight : window.innerHeight;
             const threshold = viewHeight * 0.2;
 
-            // When scrolled to the bottom, the last nav section is the active one
-            // (its heading can't always reach the activation band).
             const atBottom = scroller
                 ? Math.ceil(scroller.scrollTop + scroller.clientHeight) >= scroller.scrollHeight - 2
                 : window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
@@ -156,7 +143,6 @@ export function CVSection({ cvData }: { cvData: CVData }) {
 
     return (
         <>
-            {/* Mobile sticky nav */}
             <div className="lg:hidden sticky top-0 z-10 bg-background border-b border-border mb-10 -mx-[var(--sheet-pad)] px-[var(--sheet-pad)]">
                 <div className="flex gap-6 overflow-x-auto py-3 scrollbar-none">
                     {NAV_SECTIONS.map(({ id, label }) => (
@@ -176,9 +162,7 @@ export function CVSection({ cvData }: { cvData: CVData }) {
                 </div>
             </div>
 
-            {/* Desktop layout: sidebar + content */}
-            <div className="flex gap-16">
-                {/* Sticky sidebar */}
+            <div ref={followScroll} className="flex gap-16">
                 <aside className="hidden lg:block w-40 shrink-0">
                     <nav className="sticky top-8 space-y-0.5">
                         {NAV_SECTIONS.map(({ id, label }) => {
@@ -209,14 +193,11 @@ export function CVSection({ cvData }: { cvData: CVData }) {
                     </nav>
                 </aside>
 
-                {/* Content */}
                 <div className="flex-1 min-w-0 space-y-20">
-                    {/* Education */}
                     <SectionBlock id="education" title="Education">
                         <EntryList entries={cvData.education} />
                     </SectionBlock>
 
-                    {/* Exhibitions */}
                     <SectionBlock id="exhibitions" title="Exhibitions">
                         <div className="space-y-10">
                             <div>
@@ -230,7 +211,6 @@ export function CVSection({ cvData }: { cvData: CVData }) {
                         </div>
                     </SectionBlock>
 
-                    {/* Work Experience */}
                     <SectionBlock id="work" title="Work Experience">
                         <div className="space-y-10">
                             <div>
@@ -244,24 +224,20 @@ export function CVSection({ cvData }: { cvData: CVData }) {
                         </div>
                     </SectionBlock>
 
-                    {/* Workshops & Residencies */}
                     <SectionBlock id="workshops" title="Workshops & Residencies">
                         <EntryList entries={cvData.workshopsResidencies} />
                     </SectionBlock>
 
-                    {/* Invited Lectures */}
                     <SectionBlock id="lectures" title="Invited Lectures">
                         <EntryList entries={cvData.invitedLectures} />
                     </SectionBlock>
 
-                    {/* Awards */}
                     {cvData.awards.length > 0 && (
                         <SectionBlock id="awards" title="Awards & Grants">
                             <EntryList entries={cvData.awards} />
                         </SectionBlock>
                     )}
 
-                    {/* Public Collections */}
                     {cvData.publicCollections.length > 0 && (
                         <SectionBlock id="collections" title="Public Collections">
                             <ul className="space-y-3">

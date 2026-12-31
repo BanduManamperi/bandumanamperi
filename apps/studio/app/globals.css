@@ -12,9 +12,6 @@
 }
 
 :root {
-  /* The viewing room is a white-cube gallery: pure white behind the work,
-     so nothing competes with it. Everywhere else stays the site's own
-     soft-grey palette below. */
   --room-wall: #ffffff;
   --room-well: #ffffff;
   --room-ink: #202020;
@@ -34,7 +31,6 @@
 }
 
 @theme inline {
-  /* Each face is followed by the Noto Sinhala that matches it, for Sinhala letters. */
   --font-sans: var(--font-noto-sans), var(--font-sans-sinhala), sans-serif;
   --font-serif: var(--font-fraunces), var(--font-serif-sinhala), serif;
   --font-display: var(--font-anton);
@@ -51,8 +47,6 @@
   --color-border: var(--border);
 }
 
-/* The site never grows wider than 2900px; past that it sits centred, and the
-   page colour, carried to the whole window from the body, runs on either side. */
 body {
   max-width: 2900px;
   margin-inline: auto;
@@ -61,8 +55,6 @@ body {
   font-family: var(--font-noto-sans), var(--font-sans-sinhala), sans-serif;
 }
 
-/* No visible scrollbars anywhere: every scrolling area still scrolls by wheel,
-   trackpad, touch and keyboard, but the frame stays clean. */
 * {
   scrollbar-width: none;
 }

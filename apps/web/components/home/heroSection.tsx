@@ -7,15 +7,11 @@ import { motion, useReducedMotion } from "framer-motion";
 import { Spread, belowStandfirst, footStandfirst, rightPageBleed } from "@/components/sheet/spread";
 import { textLink } from "@/components/sheet/type";
 
-// A short standfirst drawn from the biography on /about. Kept to two short
-// paragraphs so the facts below stay on the page without scrolling.
 const about = [
     "Bandu Manamperi's work transcends traditional boundaries to explore identity, conflict, and the complexities of human nature. His approach incorporates performances, drawings, and installations, challenging viewers to confront their perceptions.",
     "Drawing on his own experiences and cultural heritage, his pieces reflect the societal and personal impacts of political turmoil, serving both as a mirror to societal issues and as a bridge between diverse audiences.",
 ];
 
-// Facts set like the project data on a portfolio page.
-// TODO(human): curate these 3-4 facts; this is the first thing a curator scans.
 const facts = [
     { label: "Based in", value: "Bandaragama, Sri Lanka" },
     { label: "Collective", value: "Theertha International Artists' Collective, founding member and Vice Chairman" },
@@ -30,7 +26,6 @@ const HeroSection = () => {
             <div className="h-full">
                 <div className="grid min-h-full grid-cols-1 gap-y-8 py-6 lg:grid-cols-12 lg:gap-x-[clamp(1.5rem,3vw,3.5rem)] lg:py-8">
 
-                    {/* Left page: name, bio, facts */}
                     <motion.div
                         className="flex min-w-0 flex-col lg:col-span-5 lg:h-full lg:overflow-y-auto xl:col-span-4"
                         initial={reduce ? false : { opacity: 0 }}
@@ -70,7 +65,6 @@ const HeroSection = () => {
                         </dl>
                     </motion.div>
 
-                    {/* Right page: the artist at work */}
                     <figure className={rightPageBleed}>
                         <motion.div
                             className="relative aspect-[3/2] w-full overflow-hidden bg-[var(--sheet-rule)] lg:aspect-auto lg:flex-1 grayscale"

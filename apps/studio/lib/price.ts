@@ -15,11 +15,6 @@ export function formatPrice(amount: number, currency: string): string {
     }
 }
 
-/**
- * The commercial line on a wall label. Absent when the work is unpriced, and
- * for sold works: the catalogue carries no sale status, a sold work simply
- * has no enquiry link.
- */
 export function offerLine(work: Offer): { text: string; figure: boolean } | null {
     if (work.availability === "sold") return null;
     if (work.priceUponRequest) return { text: "Price on request", figure: false };

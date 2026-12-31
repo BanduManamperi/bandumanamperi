@@ -7,8 +7,6 @@ export async function updateSession(request: NextRequest) {
     request,
   });
 
-  // If the env vars are not set, skip middleware check. You can remove this
-  // once you setup the project.
   if (!hasEnvVars) {
     return supabaseResponse;
   }
@@ -51,7 +49,6 @@ export async function updateSession(request: NextRequest) {
 
   const pathname = request.nextUrl.pathname
 
-  // Public routes that don't require authentication
   const publicRoutes = [
     "/",
     "/auth/login",
@@ -60,17 +57,15 @@ export async function updateSession(request: NextRequest) {
     "/auth/confirm",
     "/auth/error",
     "/auth/sign-up-success",
-    "/artworks", // Public artwork pages
-    "/api/artworks", // Public API endpoints
-    "/docs", // Documentation
+    "/artworks",
+    "/api/artworks",
+    "/docs",
   ]
 
-  // Check if route is public
   const isPublicRoute = publicRoutes.some(route =>
     pathname === route || pathname.startsWith(`${route}/`)
   )
 
-  // Protect /protected routes - require authentication
   if (pathname.startsWith("/protected") && !user) {
     const url = request.nextUrl.clone();
     url.pathname = "/auth/login";
@@ -78,7 +73,6 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  // For other non-public routes, redirect to login if not authenticated
   if (!isPublicRoute && !user && !pathname.startsWith("/auth")) {
     const url = request.nextUrl.clone();
     url.pathname = "/auth/login";

@@ -1,11 +1,3 @@
-/**
- * Image placeholder utilities for development and production
- */
-
-/**
- * Generate a placeholder image URL using a color and text
- * Uses a data URI SVG for instant loading without external requests
- */
 export function generatePlaceholder(
     width: number = 800,
     height: number = 600,
@@ -32,9 +24,6 @@ export function generatePlaceholder(
     return `data:image/svg+xml;base64,${base64}`
 }
 
-/**
- * Placeholder configurations for different content types
- */
 export const PLACEHOLDERS = {
     artwork: {
         url: generatePlaceholder(800, 1000, "Artwork", "#1a1a1a", "#666"),
@@ -58,16 +47,10 @@ export const PLACEHOLDERS = {
     },
 } as const
 
-/**
- * Get the appropriate placeholder for a content type
- */
 export function getPlaceholder(type: keyof typeof PLACEHOLDERS) {
     return PLACEHOLDERS[type]
 }
 
-/**
- * Get image URL with fallback to placeholder
- */
 export function getImageWithFallback(
     imageUrl: string | null | undefined,
     placeholderType: keyof typeof PLACEHOLDERS = "artwork"

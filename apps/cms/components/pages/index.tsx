@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState } from "react"
 import { IconDotsVertical, IconEdit, IconHome, IconPlus, IconRefresh, IconTrash } from "@tabler/icons-react"
 import { toast } from "sonner"
 import { useRouter } from "next/navigation"
@@ -51,9 +51,11 @@ export function Pages({ initialPages }: PagesProps) {
   const [isRefreshing, setIsRefreshing] = useState(false)
   const [statusFilter, setStatusFilter] = useState<string>("all")
 
-  useEffect(() => {
+  const [prevInitialPages, setPrevInitialPages] = useState(initialPages)
+  if (initialPages !== prevInitialPages) {
+    setPrevInitialPages(initialPages)
     setPages(initialPages)
-  }, [initialPages])
+  }
 
   const filteredPages = statusFilter === "all"
     ? pages

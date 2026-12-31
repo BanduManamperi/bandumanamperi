@@ -11,7 +11,6 @@ export default async function PostHogAnalyticsPage() {
     <div className="flex flex-grow flex-col">
       <div className="@container/main flex flex-1 flex-col gap-2">
         <div className="flex flex-col gap-6 py-6 md:gap-8">
-          {/* Header */}
           <div className="px-4 lg:px-6">
             <div className="flex items-center justify-between">
               <div>
@@ -33,7 +32,6 @@ export default async function PostHogAnalyticsPage() {
             </div>
           </div>
 
-          {/* Analytics Content */}
           <div className="px-4 lg:px-6">
             <PostHogAnalytics summary={summary} insights={insights} />
           </div>

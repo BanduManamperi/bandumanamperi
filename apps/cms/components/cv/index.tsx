@@ -173,7 +173,6 @@ export function CVManager({ initialEntries }: CVManagerProps) {
 
   return (
     <div className="@container/main flex flex-1 flex-col gap-4">
-      {/* Header */}
       <div className="flex items-center justify-between gap-4 px-4 pt-6 lg:px-6">
         <div>
           <h1 className="text-3xl font-bold">Curriculum Vitae</h1>
@@ -187,7 +186,6 @@ export function CVManager({ initialEntries }: CVManagerProps) {
         </Button>
       </div>
 
-      {/* Section picker */}
       <div className="px-4 lg:px-6">
         <div className="flex items-center gap-3">
           <Select
@@ -219,7 +217,6 @@ export function CVManager({ initialEntries }: CVManagerProps) {
         </div>
       </div>
 
-      {/* Table */}
       <div className="px-4 pb-6 lg:px-6">
         <div className="rounded-md border">
           <Table>

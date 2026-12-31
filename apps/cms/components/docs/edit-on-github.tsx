@@ -14,14 +14,10 @@ export function EditOnGitHub({
 }: EditOnGitHubProps) {
   const pathname = usePathname()
   
-  // Map pathname to file path
-  // e.g., /docs -> app/docs/page.mdx
-  // e.g., /docs/installation -> app/docs/installation/page.mdx
   const getFilePath = (path: string): string => {
     if (path === "/docs") {
       return "app/docs/page.mdx"
     }
-    // Remove leading /docs and add app/docs prefix and /page.mdx suffix
     const pathWithoutDocs = path.replace(/^\/docs/, "")
     if (pathWithoutDocs === "") {
       return "app/docs/page.mdx"
@@ -31,7 +27,6 @@ export function EditOnGitHub({
 
   const filePath = getFilePath(pathname || "/docs")
   
-  // Default GitHub URL - can be overridden via env var or prop
   const defaultGithubUrl = 
     (typeof process !== "undefined" && process.env?.NEXT_PUBLIC_GITHUB_REPO_URL) ||
     "https://github.com/rashodkorala/rashodkorala-cms"

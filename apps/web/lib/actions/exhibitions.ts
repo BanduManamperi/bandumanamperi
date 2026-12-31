@@ -13,12 +13,6 @@ import {
 
 const STANDALONE_EXHIBITIONS_TABLE = "standalone_exhibitions"
 
-/**
- * How the public site decides two entries are the same show: same name and
- * opening date. Looser than the shared identity key (which the CMS needs exact,
- * to edit the right history entry), so a venue spelled differently or a
- * mistyped end date on one artwork doesn't split a show in two.
- */
 function displayKey(exhibition: Exhibition): string {
     if (!exhibition.startDate) return getExhibitionIdentityKey(exhibition)
     const name = exhibition.name.trim().replace(/\s+/g, " ").toLowerCase()
@@ -143,9 +137,6 @@ export interface Exhibition {
     artworks: Artwork[]
 }
 
-/**
- * Get all exhibitions from artworks' exhibition_history and standalone records.
- */
 export async function getExhibitions(): Promise<Exhibition[]> {
     const supabase = await createClient()
 
@@ -188,8 +179,6 @@ export async function getExhibitions(): Promise<Exhibition[]> {
         const mapped = rowToExhibition(row)
         const key = displayKey(mapped)
         if (exhibitionsMap.has(key)) {
-            // The standalone record is the authoritative description of the
-            // show; artwork histories only contribute which works were in it.
             const existing = exhibitionsMap.get(key)!
             exhibitionsMap.set(key, {
                 ...mapped,
@@ -205,9 +194,6 @@ export async function getExhibitions(): Promise<Exhibition[]> {
     return sortExhibitionsForDisplay(Array.from(exhibitionsMap.values()))
 }
 
-/**
- * Exhibitions marked for the homepage banner (highlighted + upcoming or on view).
- */
 export async function getHighlightedExhibitions(): Promise<Exhibition[]> {
     const exhibitions = await getExhibitions()
     return sortExhibitionsForDisplay(
@@ -222,10 +208,6 @@ export async function getHighlightedExhibitions(): Promise<Exhibition[]> {
     )
 }
 
-/**
- * Exhibitions for the homepage events section:
- * ongoing, upcoming, or ended within the past 6 months.
- */
 export async function getUpcomingExhibitions(): Promise<Exhibition[]> {
     const exhibitions = await getExhibitions()
     return sortHomepageEventsExhibitions(

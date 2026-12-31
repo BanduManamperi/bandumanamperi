@@ -2,38 +2,27 @@ import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { withoutDashes } from "@/lib/text";
 
-/** How many of the most recently added works /artworks shows; the rest live in /archive. */
 export const LATEST_COUNT = 15;
 
 export type CatalogueEntry = {
     id: string;
-    /** Position in order of entry, oldest first. Stable as long as works aren't deleted. */
     number: number;
-    /** "038": the number as printed. */
     label: string;
     href: string;
     title: string;
     isUntitled: boolean;
-    /** The original file name when the title is only a camera file name (archival "Ref."). */
     sourceRef: string | null;
-    /** Year as given, or null when undated. */
     year: string | null;
-    /** "2022" or "n.d." */
     date: string;
     medium: string | null;
     series: string | null;
-    /** The series record, once the series migration has run: for links, numbering and its description */
     seriesInfo: { slug: string; name: string; number: number | null } | null;
     category: string | null;
     dimensions: string | null;
-    /** The work's own description */
     description: string | null;
-    /** The series description, shown when the work has none of its own */
     seriesDescription: string | null;
-    /** This work is an edition or version of another */
     relation: { type: "edition" | "version"; number: number | null; editionSize: number | null; originalId: string } | null;
     images: string[];
-    /** Where the work sits: among the latest works or in the archive. */
     shelf: "latest" | "archive";
 };
 
@@ -54,7 +43,6 @@ type ArtworkRow = {
     thumbnail_path: string | null;
     sort_order: number | null;
     created_at: string;
-    // Present once database-schema-series.sql has run
     series_id?: string | null;
     series_number?: number | null;
     parent_artwork_id?: string | null;
@@ -82,7 +70,6 @@ function isMissingSchema(error: { code?: string } | null): boolean {
     return error?.code === "42703" || error?.code === "42P01" || error?.code === "PGRST204" || error?.code === "PGRST205";
 }
 
-/** Published series, or none if the series table doesn't exist yet. */
 export const getSeriesRecords = cache(async (): Promise<SeriesRecord[]> => {
     const supabase = await createClient();
     const { data, error } = await supabase
@@ -117,16 +104,11 @@ function formatDimensions(r: ArtworkRow): string | null {
     return `${sides.join(" × ")} ${r.unit ?? "cm"}`;
 }
 
-/**
- * Every published work, newest first, numbered in order of entry.
- * Cached per request so the list, archive and detail pages share one query.
- */
 export const getCatalogue = cache(async (): Promise<CatalogueEntry[]> => {
     const supabase = await createClient();
     const query = (columns: string) =>
         supabase.from("artworks").select(columns).eq("status", "published").order("created_at", { ascending: true });
 
-    // Ask for the series columns; fall back to the old shape if the migration hasn't run
     let { data, error } = await query(`${BASE_COLUMNS}, ${SERIES_COLUMNS}`);
     if (isMissingSchema(error)) ({ data, error } = await query(BASE_COLUMNS));
     const seriesById = new Map((await getSeriesRecords()).map((s) => [s.id, s]));
@@ -158,7 +140,6 @@ export const getCatalogue = cache(async (): Promise<CatalogueEntry[]> => {
             href: `/artworks/${r.slug || r.id}`,
             title: isUntitled ? "Untitled" : withoutDashes(rawTitle),
             isUntitled,
-            // The CMS keeps the camera file name; older works only have it as their title
             sourceRef: r.source_filename?.trim() || cameraRef,
             year,
             date: year ?? "n.d.",
@@ -183,7 +164,6 @@ export const getCatalogue = cache(async (): Promise<CatalogueEntry[]> => {
         };
     });
 
-    // Newest first; a curator-set sort_order (lower first) still wins over recency.
     const ordered = numbered.sort((a, b) => a.sortOrder - b.sortOrder || b.number - a.number);
 
     return ordered.map((entry, i) => {
@@ -193,7 +173,6 @@ export const getCatalogue = cache(async (): Promise<CatalogueEntry[]> => {
     });
 });
 
-/** One work plus its neighbours on the same shelf, for previous/next links. */
 export async function getCatalogueEntry(slugOrId: string) {
     const catalogue = await getCatalogue();
     const entry = catalogue.find((e) => e.id === slugOrId || e.href === `/artworks/${slugOrId}`);
@@ -210,7 +189,6 @@ export async function getCatalogueEntry(slugOrId: string) {
     };
 }
 
-/** "Edition 2 of 5", "Version 2", or null for an independent work. */
 export function relationLabel(entry: CatalogueEntry): string | null {
     if (!entry.relation) return null;
     const { type, number, editionSize } = entry.relation;
@@ -218,12 +196,10 @@ export function relationLabel(entry: CatalogueEntry): string | null {
     return `Edition${number ? ` ${number}` : ""}${editionSize ? ` of ${editionSize}` : ""}`;
 }
 
-/** The description to show: the work's own, else its series'. */
 export function displayDescription(entry: CatalogueEntry): string | null {
     return entry.description ?? entry.seriesDescription;
 }
 
-/** Works related to this one: its original, the original's other editions/versions, and its series. */
 export async function getRelatedWorks(entry: CatalogueEntry) {
     const catalogue = await getCatalogue();
     const originalId = entry.relation?.originalId ?? entry.id;
@@ -238,7 +214,6 @@ export async function getRelatedWorks(entry: CatalogueEntry) {
     return { family, seriesMates };
 }
 
-/** A published series and its works in series order, or null. */
 export async function getSeriesWithWorks(slug: string) {
     const series = (await getSeriesRecords()).find((s) => s.slug === slug);
     if (!series) return null;

@@ -4,7 +4,6 @@ import { withoutDashes } from "@/lib/text";
 import { SpreadGrid, SpreadPanel, SpreadRow, belowStandfirst, footStandfirst, leftPage, rightPage } from "@/components/sheet/spread";
 import { Facts, body, caption, display } from "@/components/sheet/type";
 
-// Entries per page column; two columns make a spread.
 const PER_COLUMN = 8;
 
 const TYPE_LABEL: Record<string, string> = {
@@ -49,7 +48,6 @@ function yearSpan(entries: Entry[]): string {
     return hi === lo ? `${hi}` : `${hi} to ${lo}`;
 }
 
-// A page of the chronology: the year sits in the margin the first time it appears.
 function Column({ entries }: { entries: Entry[] }) {
     return (
         <ol className="min-w-0">
@@ -72,7 +70,6 @@ function Column({ entries }: { entries: Entry[] }) {
 }
 
 export default async function PerformancesPage() {
-    // A chronology runs newest first by date; undated entries go last.
     const entries = (await getPublishedPerformances())
         .map(toEntry)
         .sort((a, b) => (b.date || "0").localeCompare(a.date || "0"));

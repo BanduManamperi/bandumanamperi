@@ -15,7 +15,6 @@
 (function () {
   "use strict"
 
-  // Generate or retrieve session ID
   function getSessionId() {
     const key = "cms_session_id"
     let sessionId = sessionStorage.getItem(key)
@@ -26,7 +25,6 @@
     return sessionId
   }
 
-  // Detect device type
   function detectDevice() {
     const ua = navigator.userAgent.toLowerCase()
     if (/(tablet|ipad|playbook|silk)|(android(?!.*mobi))/i.test(ua)) {
@@ -42,7 +40,6 @@
     return "desktop"
   }
 
-  // Track page view
   function trackPageView(config) {
     const data = {
       eventType: "pageview",
@@ -54,14 +51,13 @@
       screenWidth: window.screen?.width || null,
       screenHeight: window.screen?.height || null,
       sessionId: getSessionId(),
-      userId: config.userId || null, // Optional: pass userId if using API key
+      userId: config.userId || null,
     }
 
     const headers = {
       "Content-Type": "application/json",
     }
 
-    // Add API key if provided
     if (config.apiKey) {
       headers["x-api-key"] = config.apiKey
     }
@@ -70,13 +66,12 @@
       method: "POST",
       headers: headers,
       body: JSON.stringify(data),
-      credentials: "include", // Include cookies for authentication
+      credentials: "include",
     }).catch((error) => {
       console.error("Analytics tracking error:", error)
     })
   }
 
-  // Track custom event
   function trackEvent(eventName, metadata, config) {
     const data = {
       eventType: "custom",
@@ -94,7 +89,6 @@
       "Content-Type": "application/json",
     }
 
-    // Add API key if provided
     if (config.apiKey) {
       headers["x-api-key"] = config.apiKey
     }
@@ -109,20 +103,16 @@
     })
   }
 
-  // Initialize analytics
   function init(config) {
     if (!config || !config.apiUrl || !config.domain) {
       console.error("CMS Analytics: Missing required config (apiUrl, domain)")
       return
     }
 
-    // Store config globally for use in trackEvent
     window._cmsAnalyticsConfig = config
 
-    // Track initial page view
     trackPageView(config)
 
-    // Track page views on navigation (for SPAs)
     if (typeof window !== "undefined" && window.history) {
       const originalPushState = history.pushState
       const originalReplaceState = history.replaceState
@@ -143,7 +133,6 @@
     }
   }
 
-  // Wrapper for trackEvent that uses stored config
   function trackEventWithConfig(eventName, metadata) {
     const config = window._cmsAnalyticsConfig
     if (!config) {
@@ -153,7 +142,6 @@
     trackEvent(eventName, metadata, config)
   }
 
-  // Expose API
   if (typeof window !== "undefined") {
     window.CMSAnalytics = {
       init: init,

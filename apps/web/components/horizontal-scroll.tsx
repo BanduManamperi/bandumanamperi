@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useRef, useState } from "react"
 import { usePathname, useRouter } from "next/navigation"
 import { CursorNav } from "@/components/cursor-nav"
 import { PageTurnHint } from "@/components/page-turn-hint"
@@ -12,32 +12,17 @@ const easeInOutCubic = (t: number): number =>
 export function HorizontalScroll({ children }: { children: React.ReactNode }) {
     const ref = useRef<HTMLDivElement>(null)
     const lockedRef = useRef(false)
-    // true only while a scroll animation is in flight
     const animatingRef = useRef(false)
-    // pending "momentum settled" timer; while wheel/inertia events keep arriving
-    // this is continuously rescheduled so we don't advance again mid-flick
     const settleTimerRef = useRef<number | null>(null)
-    // tracks where we ARE (or heading), not read from scrollLeft during animation
     const currentPanelRef = useRef(0)
     const rafRef = useRef<number | null>(null)
 
     const [activeIndex, setActiveIndex] = useState(0)
     const [panelCount, setPanelCount] = useState(1)
 
-    // This component lives in the root layout (mounted once), while listeners are
-    // set up only on mount — keep route info in refs so handlers see current values.
     const pathname = usePathname()
     const router = useRouter()
-    const pathnameRef = useRef(pathname)
-    const routerRef = useRef(router)
-    useEffect(() => {
-        pathnameRef.current = pathname
-        routerRef.current = router
-    }, [pathname, router])
 
-    // Keep the current spread in the URL hash, so the browser's back button and
-    // a reload return to it instead of the first spread. replaceState rather
-    // than push: turning a page is not a navigation of its own.
     const syncHash = useCallback((index: number) => {
         const el = ref.current
         if (!el) return
@@ -46,6 +31,13 @@ export function HorizontalScroll({ children }: { children: React.ReactNode }) {
         if (window.location.hash === hash) return
         const { pathname, search } = window.location
         window.history.replaceState(window.history.state, "", `${pathname}${search}${hash}`)
+    }, [])
+
+    const showPanel = useCallback((index: number) => {
+        currentPanelRef.current = index
+        setActiveIndex(index)
+        const panels = ref.current?.querySelectorAll<HTMLElement>("[data-panel]")
+        setActivePanelId(panels?.[index]?.id || null)
     }, [])
 
     const animateTo = useCallback((targetLeft: number, onDone: () => void) => {
@@ -80,8 +72,6 @@ export function HorizontalScroll({ children }: { children: React.ReactNode }) {
         rafRef.current = requestAnimationFrame(step)
     }, [])
 
-    // managed = true means the caller (the wheel handler) owns unlocking via the
-    // momentum settle timer, so we don't release on a fixed delay mid-flick.
     const goTo = useCallback((index: number, managed = false) => {
         const el = ref.current
         if (!el) return
@@ -93,39 +83,36 @@ export function HorizontalScroll({ children }: { children: React.ReactNode }) {
 
         lockedRef.current = true
         animatingRef.current = true
-        currentPanelRef.current = clamped
-        setActiveIndex(clamped)
+        showPanel(clamped)
         animateTo(clamped * pw, () => {
             animatingRef.current = false
             syncHash(clamped)
             if (managed) {
-                // only release if momentum has already stopped; otherwise the
-                // settle timer will release once events go quiet
                 if (settleTimerRef.current == null) lockedRef.current = false
             } else {
                 setTimeout(() => { lockedRef.current = false }, 80)
             }
         })
-    }, [animateTo, syncHash])
+    }, [animateTo, showPanel, syncHash])
 
     const goHome = useCallback((managed = false) => {
         const el = ref.current
         if (el) el.scrollLeft = 0
         lockedRef.current = true
         animatingRef.current = false
-        routerRef.current.push("/")
+        router.push("/")
         if (!managed) {
             setTimeout(() => { lockedRef.current = false }, 500)
         }
-    }, [])
+    }, [router])
 
     const goPrev = useCallback(() => {
-        if (currentPanelRef.current === 0 && pathnameRef.current !== "/") {
+        if (currentPanelRef.current === 0 && pathname !== "/") {
             goHome()
         } else {
             goTo(currentPanelRef.current - 1)
         }
-    }, [goTo, goHome])
+    }, [goTo, goHome, pathname])
 
     const goNext = useCallback(() => {
         goTo(currentPanelRef.current + 1)
@@ -139,25 +126,9 @@ export function HorizontalScroll({ children }: { children: React.ReactNode }) {
         if (idx >= 0) goTo(idx)
     }, [goTo])
 
-    // Expose panel navigation to the bottom nav (sibling of this component).
-    useEffect(() => {
+    const scrollerRef = useCallback((el: HTMLDivElement) => {
+        ref.current = el
         registerGoToPanel(goToPanelId)
-    }, [goToPanelId])
-
-    // Publish the currently-visible panel id so the nav can highlight it.
-    useEffect(() => {
-        const el = ref.current
-        if (!el) return
-        const panels = el.querySelectorAll<HTMLElement>("[data-panel]")
-        setActivePanelId(panels[activeIndex]?.id || null)
-    }, [activeIndex, panelCount, pathname])
-
-    // On every route change: re-measure panels, then either jump to the panel in
-    // the URL hash (e.g. "/#panel-work") or reset to the first panel. Runs on each
-    // navigation because this component is mounted once in the root layout.
-    useEffect(() => {
-        const el = ref.current
-        if (!el) return
 
         const measure = () => setPanelCount(el.querySelectorAll("[data-panel]").length || 1)
 
@@ -173,33 +144,20 @@ export function HorizontalScroll({ children }: { children: React.ReactNode }) {
                     panel.getBoundingClientRect().left -
                     el.getBoundingClientRect().left
                 el.scrollLeft = targetLeft
-                const idx = Math.round(targetLeft / pw)
-                currentPanelRef.current = idx
-                setActiveIndex(idx)
+                showPanel(Math.round(targetLeft / pw))
             } else {
                 el.scrollLeft = 0
-                currentPanelRef.current = 0
-                setActiveIndex(0)
+                showPanel(0)
             }
         }
 
-        const id = requestAnimationFrame(applyRoute)
+        const routeFrame = requestAnimationFrame(applyRoute)
         window.addEventListener("resize", measure)
-        return () => {
-            cancelAnimationFrame(id)
-            window.removeEventListener("resize", measure)
-        }
-    }, [pathname])
-
-    useEffect(() => {
-        const el = ref.current
-        if (!el) return
 
         const onScroll = () => {
             if (rafRef.current || !el.clientWidth) return
             const idx = Math.round(el.scrollLeft / el.clientWidth)
-            currentPanelRef.current = idx
-            setActiveIndex(idx)
+            showPanel(idx)
             syncHash(idx)
         }
         el.addEventListener("scroll", onScroll, { passive: true })
@@ -207,20 +165,10 @@ export function HorizontalScroll({ children }: { children: React.ReactNode }) {
         const SETTLE_MS = 150
 
         const onWheel = (e: WheelEvent) => {
-            // Vertically-scrollable subpages (ScrollablePanel) own their wheel
-            // events — don't preventDefault or it kills their native scrolling.
-            const target = e.target
-            if (target instanceof Element && target.closest("[data-vscroll]")) {
-                return
-            }
-
             e.preventDefault()
 
             const raw = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY
 
-            // Every wheel/inertia event reschedules the "settled" check. While a
-            // hard flick's momentum keeps firing events, this timer never elapses,
-            // so we can't advance a second time until the gesture truly stops.
             if (settleTimerRef.current != null) clearTimeout(settleTimerRef.current)
             settleTimerRef.current = window.setTimeout(() => {
                 settleTimerRef.current = null
@@ -238,8 +186,7 @@ export function HorizontalScroll({ children }: { children: React.ReactNode }) {
             const next = Math.max(0, Math.min(currentPanelRef.current + dir, total - 1))
 
             if (next === currentPanelRef.current) {
-                // Overscrolling left from the first panel of a sub-page → go home.
-                if (dir < 0 && currentPanelRef.current === 0 && pathnameRef.current !== "/") {
+                if (dir < 0 && currentPanelRef.current === 0 && pathname !== "/") {
                     lockedRef.current = true
                     goHome(true)
                 }
@@ -266,13 +213,13 @@ export function HorizontalScroll({ children }: { children: React.ReactNode }) {
         window.addEventListener("keydown", onKey)
 
         return () => {
+            cancelAnimationFrame(routeFrame)
+            window.removeEventListener("resize", measure)
             el.removeEventListener("scroll", onScroll)
             el.removeEventListener("wheel", onWheel)
             window.removeEventListener("keydown", onKey)
-            if (rafRef.current) cancelAnimationFrame(rafRef.current)
-            if (settleTimerRef.current != null) clearTimeout(settleTimerRef.current)
         }
-    }, [goTo, goHome, goNext, goPrev, syncHash])
+    }, [pathname, goTo, goHome, goNext, goPrev, goToPanelId, showPanel, syncHash])
 
     const canPrev = activeIndex > 0 || pathname !== "/"
     const canNext = activeIndex < panelCount - 1
@@ -281,7 +228,7 @@ export function HorizontalScroll({ children }: { children: React.ReactNode }) {
         <>
             <div
                 id="main-scroll"
-                ref={ref}
+                ref={scrollerRef}
                 className="flex h-dvh w-screen flex-row overflow-x-scroll overflow-y-hidden pb-[var(--bottom-nav-height)]"
                 style={{ scrollbarWidth: "none" } as React.CSSProperties}
             >

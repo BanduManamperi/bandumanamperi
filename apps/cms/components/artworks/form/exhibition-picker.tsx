@@ -1,15 +1,14 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { useMemo, useState } from "react"
 import { IconPlus, IconX } from "@tabler/icons-react"
 import type { ExhibitionHistory, ExhibitionType } from "@bandumanamperi/types"
-import { getExhibitions, type Exhibition } from "@/lib/actions/exhibitions"
+import type { Exhibition } from "@/lib/actions/exhibitions"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 
-/** Same show if the name and opening date match, ignoring case and spacing (as the website groups them). */
 function sameShow(a: { name: string; startDate?: string | null }, b: { name: string; startDate?: string | null }) {
   const norm = (s: string) => s.trim().replace(/\s+/g, " ").toLowerCase()
   return norm(a.name) === norm(b.name) && (a.startDate ?? "") === (b.startDate ?? "")
@@ -25,7 +24,6 @@ function toHistory(ex: Exhibition): ExhibitionHistory {
     endDate: ex.endDate ?? null,
     startTime: ex.startTime ?? null,
     endTime: ex.endTime ?? null,
-    // The exhibition's own record keeps its images; the artwork only needs the link
     coverImage: null,
     exhibitionImages: [],
     type: (ex.type as ExhibitionType) || "group",
@@ -38,25 +36,11 @@ function formatDates(h: ExhibitionHistory) {
   return h.endDate && h.endDate !== h.startDate ? `${h.startDate} to ${h.endDate}` : h.startDate
 }
 
-// The exhibitions a work was shown in. Picking from existing exhibitions copies
-// their exact details, so the same show isn't typed slightly differently on
-// different works (which made the website list it twice).
-export function ExhibitionPicker({ value, onChange, disabled }: { value: ExhibitionHistory[]; onChange: (value: ExhibitionHistory[]) => void; disabled?: boolean }) {
-  const [exhibitions, setExhibitions] = useState<Exhibition[] | null>(null)
+export function ExhibitionPicker({ exhibitions, value, onChange, disabled }: { exhibitions: Exhibition[]; value: ExhibitionHistory[]; onChange: (value: ExhibitionHistory[]) => void; disabled?: boolean }) {
   const [manual, setManual] = useState<ExhibitionHistory | null>(null)
 
-  useEffect(() => {
-    let cancelled = false
-    getExhibitions()
-      .then((list) => !cancelled && setExhibitions(list))
-      .catch(() => !cancelled && setExhibitions([]))
-    return () => {
-      cancelled = true
-    }
-  }, [])
-
   const available = useMemo(
-    () => (exhibitions ?? []).filter((ex) => !value.some((h) => sameShow(h, ex))),
+    () => exhibitions.filter((ex) => !value.some((h) => sameShow(h, ex))),
     [exhibitions, value]
   )
 
@@ -67,8 +51,7 @@ export function ExhibitionPicker({ value, onChange, disabled }: { value: Exhibit
 
   const saveManual = () => {
     if (!manual?.name.trim() || !manual.venue.trim() || !manual.startDate) return
-    const match = (exhibitions ?? []).find((ex) => sameShow(ex, manual))
-    // If it turns out to be a listed show, use the listed details
+    const match = exhibitions.find((ex) => sameShow(ex, manual))
     onChange([...value, match ? toHistory(match) : { ...manual, name: manual.name.trim(), venue: manual.venue.trim() }])
     setManual(null)
   }
@@ -98,11 +81,11 @@ export function ExhibitionPicker({ value, onChange, disabled }: { value: Exhibit
       )}
 
       <div className="flex flex-wrap gap-2">
-        <Select value="" onValueChange={addExisting} disabled={disabled || exhibitions === null || available.length === 0}>
+        <Select value="" onValueChange={addExisting} disabled={disabled || available.length === 0}>
           <SelectTrigger className="w-full sm:w-80">
             <SelectValue
               placeholder={
-                exhibitions === null ? "Loading exhibitions…" : available.length === 0 ? "No other exhibitions to add" : "Add an existing exhibition"
+                available.length === 0 ? "No other exhibitions to add" : "Add an existing exhibition"
               }
             />
           </SelectTrigger>

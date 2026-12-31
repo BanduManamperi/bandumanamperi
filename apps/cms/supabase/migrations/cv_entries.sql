@@ -1,4 +1,3 @@
--- CV Entries table
 CREATE TABLE IF NOT EXISTS cv_entries (
   id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
   section text NOT NULL,
@@ -10,10 +9,8 @@ CREATE TABLE IF NOT EXISTS cv_entries (
   updated_at timestamptz DEFAULT now() NOT NULL
 );
 
--- Index for querying by section
 CREATE INDEX IF NOT EXISTS idx_cv_entries_section ON cv_entries (section, sort_order ASC);
 
--- Auto-update updated_at
 CREATE OR REPLACE FUNCTION update_cv_entries_updated_at()
 RETURNS TRIGGER AS $$
 BEGIN
@@ -26,7 +23,6 @@ CREATE TRIGGER cv_entries_updated_at
   BEFORE UPDATE ON cv_entries
   FOR EACH ROW EXECUTE FUNCTION update_cv_entries_updated_at();
 
--- RLS
 ALTER TABLE cv_entries ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY "cv_entries_select_public" ON cv_entries

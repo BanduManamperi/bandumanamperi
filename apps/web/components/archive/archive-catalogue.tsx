@@ -67,7 +67,6 @@ export function ArchiveCatalogue({ entries, latestCount }: { entries: CatalogueE
     const span = first === last ? `${first}` : `${first} to ${last}`;
     const dateRange = years.length ? `${span}${undated ? `, and ${undated} undated` : ""}` : "Undated";
 
-    // Only show ledger columns that have something in them
     const hasMedium = entries.some((e) => e.medium);
     const hasSeries = entries.some((e) => e.series);
 
@@ -77,11 +76,8 @@ export function ArchiveCatalogue({ entries, latestCount }: { entries: CatalogueE
 
     return (
         <div className="mx-auto max-w-[72rem] pt-8 lg:pt-12">
-            {/* Finding aid */}
             <div className="grid grid-cols-1 gap-y-8 lg:grid-cols-12 lg:gap-x-[clamp(1.5rem,3vw,3.5rem)]">
                 <div className="lg:col-span-5">
-                    {/* The way back up a level. The link at the foot of the list is a long
-                        scroll away once the catalogue runs to dozens of records. */}
                     <TextLink href="/artworks" className="mb-6 inline-block text-[0.8125rem]">
                         Back to artworks
                     </TextLink>
@@ -108,7 +104,6 @@ export function ArchiveCatalogue({ entries, latestCount }: { entries: CatalogueE
                 />
             </div>
 
-            {/* Controls */}
             <div className="mt-12 flex flex-wrap items-baseline justify-between gap-x-10 gap-y-3 border-y border-border py-3 text-[0.8125rem]">
                 <div className="flex flex-wrap items-baseline gap-x-10 gap-y-3">
                     {seriesCounts.length > 0 && (
@@ -163,7 +158,6 @@ export function ArchiveCatalogue({ entries, latestCount }: { entries: CatalogueE
                                     </span>
                                 </td>
                                 <td className="py-3 pr-4">
-                                    {/* The title link stretches over the whole row */}
                                     <Link
                                         href={e.href}
                                         className="text-foreground after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-foreground/50"

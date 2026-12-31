@@ -9,18 +9,15 @@ export type TitleChoiceKind = "edition" | "version" | "series" | "separate"
 export type TitleChoiceValue = {
   kind: TitleChoiceKind | null
   number: number
-  /** Edition only: total editions, recorded on the original */
   editionSize: number | null
 }
 
-/** The existing work a new title collides with, and the numbers to offer. */
 export type TitleChoiceOriginal = {
   title: string
   year: string | null
   thumbnailPath: string | null
   editionSize: number | null
   seriesName: string | null
-  /** True when the "original" is another work in the same upload, not yet saved */
   inThisUpload?: boolean
   count: number
   nextEditionNumber: number
@@ -35,7 +32,6 @@ export function defaultNumber(kind: TitleChoiceKind, original: TitleChoiceOrigin
   return 1
 }
 
-/** Short label for a decided choice, e.g. "Edition 2 of 5". */
 export function describeChoice(value: TitleChoiceValue, title: string): string {
   switch (value.kind) {
     case "edition":
@@ -65,8 +61,6 @@ const OPTIONS: { kind: TitleChoiceKind; label: string; hint: (o: TitleChoiceOrig
   { kind: "separate", label: "Separate work", hint: () => "Unrelated; the shared title is a coincidence." },
 ]
 
-// Shown when a title is already in use: which existing work it matches, and
-// what this new work is in relation to it. Nothing saves until one is picked.
 export function TitleChoice({
   title,
   original,

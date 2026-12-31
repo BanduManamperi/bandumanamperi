@@ -1,36 +1,27 @@
 "use client";
 
-import { startTransition, useActionState, useEffect, useId, useRef } from "react";
+import { startTransition, useActionState, useId } from "react";
 import { Sheet } from "@/components/sheet";
-import { STUDIO_EMAIL, WRITE_TOPICS, mailStudio } from "@/lib/studio";
+import { HONEYPOT_FIELD, STUDIO_EMAIL, WRITE_TOPICS, mailStudio } from "@/lib/studio";
 import { sendMessage, type WriteState } from "@/lib/write";
 
-// Writing to the studio from the page, on a sheet over it: who is writing,
-// what it is about, and the message, sent on to the studio by email. The
-// studio's own address stays beside the form for anyone who would rather
-// write from their own mail.
-
-/** The field labels, in the label's small spaced capitals. */
 const caps = "block font-mono text-[0.625rem] uppercase tracking-[0.16em] text-foreground/65";
-/** The focus ring sits on the field's own edge rather than standing off it, so the two read as one line. */
 const field =
     "mt-2 block w-full border border-foreground/25 bg-room-paper px-3 py-2.5 text-[0.9375rem] text-foreground transition-colors outline-offset-0 hover:border-foreground/50 focus:border-foreground";
 
 const initial: WriteState = {};
 
+function focus(node: HTMLElement | null) {
+    node?.focus();
+}
+
 function WriteForm({ about }: { about: string }) {
     const [state, send, pending] = useActionState(sendMessage, initial);
-    const thanks = useRef<HTMLDivElement>(null);
     const id = useId();
-
-    // The form gives way to the thanks, so focus follows it there.
-    useEffect(() => {
-        if (state.ok) thanks.current?.focus();
-    }, [state.ok]);
 
     if (state.ok) {
         return (
-            <div ref={thanks} tabIndex={-1} role="status" className="outline-none">
+            <div ref={focus} tabIndex={-1} role="status" className="outline-none">
                 <p className="font-serif text-[1.5rem] leading-[1.15]">Thank you</p>
                 <p className="mt-3 max-w-[30rem] text-[0.9375rem] leading-relaxed text-foreground/80">
                     Your message is with the studio, and it will reply by email.
@@ -51,8 +42,8 @@ function WriteForm({ about }: { about: string }) {
             className="space-y-6"
         >
             <p className="hidden" aria-hidden="true">
-                <label htmlFor={`${id}-company`}>Company</label>
-                <input id={`${id}-company`} name="company" tabIndex={-1} autoComplete="off" />
+                <label htmlFor={`${id}-${HONEYPOT_FIELD}`}>Company</label>
+                <input id={`${id}-${HONEYPOT_FIELD}`} name={HONEYPOT_FIELD} tabIndex={-1} autoComplete="off" />
             </p>
 
             <div className="grid gap-6 sm:grid-cols-2 sm:gap-4">
@@ -114,7 +105,6 @@ function WriteForm({ about }: { about: string }) {
     );
 }
 
-/** The button that opens the sheet, and the sheet with the form on it. */
 export function WriteToStudio({ about, className = "" }: { about: string; className?: string }) {
     return (
         <Sheet

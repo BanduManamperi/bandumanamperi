@@ -1,12 +1,5 @@
 "use server"
 
-/**
- * PostHog Analytics Actions
- * 
- * These server actions fetch analytics data from PostHog using the PostHog API.
- * Make sure to set POSTHOG_PROJECT_ID and POSTHOG_PERSONAL_API_KEY in your .env.local
- */
-
 interface PostHogEvent {
   event: string
   distinct_id: string
@@ -31,9 +24,6 @@ interface PostHogAnalyticsSummary {
   monthlyActiveUsers: number
 }
 
-/**
- * Get analytics summary from PostHog
- */
 export async function getPostHogSummary(
   dateFrom: string = "-30d",
   dateTo: string = "now"
@@ -49,14 +39,13 @@ export async function getPostHogSummary(
 
     const baseUrl = process.env.POSTHOG_HOST || "https://app.posthog.com"
 
-    // Fetch total events
     const eventsResponse = await fetch(
       `${baseUrl}/api/projects/${projectId}/events?limit=1000`,
       {
         headers: {
           Authorization: `Bearer ${apiKey}`,
         },
-        next: { revalidate: 300 }, // Cache for 5 minutes
+        next: { revalidate: 300 },
       }
     )
 
@@ -70,7 +59,6 @@ export async function getPostHogSummary(
 
     const eventsData = await eventsResponse.json()
 
-    // Count events by type
     const eventCounts: Record<string, number> = {}
     const uniqueUsers = new Set<string>()
 
@@ -88,9 +76,9 @@ export async function getPostHogSummary(
       totalEvents: eventsData.results?.length || 0,
       uniqueUsers: uniqueUsers.size,
       topEvents,
-      dailyActiveUsers: 0, // Implement DAU query if needed
-      weeklyActiveUsers: 0, // Implement WAU query if needed
-      monthlyActiveUsers: uniqueUsers.size, // Approximation for now
+      dailyActiveUsers: 0,
+      weeklyActiveUsers: 0,
+      monthlyActiveUsers: uniqueUsers.size,
     }
   } catch (error) {
     console.error("Error fetching PostHog summary:", error)
@@ -98,9 +86,6 @@ export async function getPostHogSummary(
   }
 }
 
-/**
- * Get specific insight from PostHog
- */
 export async function getPostHogInsight(insightId: string): Promise<PostHogInsight | null> {
   try {
     const projectId = process.env.POSTHOG_PROJECT_ID
@@ -119,7 +104,7 @@ export async function getPostHogInsight(insightId: string): Promise<PostHogInsig
         headers: {
           Authorization: `Bearer ${apiKey}`,
         },
-        next: { revalidate: 300 }, // Cache for 5 minutes
+        next: { revalidate: 300 },
       }
     )
 
@@ -136,9 +121,6 @@ export async function getPostHogInsight(insightId: string): Promise<PostHogInsig
   }
 }
 
-/**
- * List all insights from PostHog
- */
 export async function listPostHogInsights(): Promise<PostHogInsight[]> {
   try {
     const projectId = process.env.POSTHOG_PROJECT_ID
@@ -157,7 +139,7 @@ export async function listPostHogInsights(): Promise<PostHogInsight[]> {
         headers: {
           Authorization: `Bearer ${apiKey}`,
         },
-        next: { revalidate: 300 }, // Cache for 5 minutes
+        next: { revalidate: 300 },
       }
     )
 
@@ -177,9 +159,6 @@ export async function listPostHogInsights(): Promise<PostHogInsight[]> {
   }
 }
 
-/**
- * Get events from PostHog with filters
- */
 export async function getPostHogEvents(
   limit: number = 100,
   eventName?: string
@@ -204,7 +183,7 @@ export async function getPostHogEvents(
       headers: {
         Authorization: `Bearer ${apiKey}`,
       },
-      next: { revalidate: 60 }, // Cache for 1 minute
+      next: { revalidate: 60 },
     })
 
     if (!response.ok) {

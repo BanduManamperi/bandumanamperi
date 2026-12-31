@@ -2,6 +2,7 @@ import { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import Link from "next/link";
+import { linkPreviewImage } from "@/lib/utils/link-preview-image";
 import { displayDescription, getCatalogueEntry, getRelatedWorks, relationLabel, type CatalogueEntry } from "@/lib/data/artworks";
 import { SpreadGrid, SpreadPanel, SpreadRow, leftPage, rightPage } from "@/components/sheet/spread";
 import { Facts, TextLink, body, caption, display, title } from "@/components/sheet/type";
@@ -25,7 +26,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
         openGraph: {
             title: `${entry.title} | Bandu Manamperi`,
             description: entry.description || `${entry.title} by Bandu Manamperi.`,
-            images: entry.images[0] ? [entry.images[0]] : undefined,
+            images: entry.images[0] ? [linkPreviewImage(entry.images[0])] : undefined,
         },
     };
 }
@@ -64,7 +65,6 @@ export default async function ArtworkRecordPage({ params }: PageProps) {
                 }}
             />
 
-            {/* The record */}
             <SpreadPanel id="record" label={`Cat. ${entry.label}`} index={1}>
                 <SpreadGrid>
                     <div className={leftPage}>
@@ -115,7 +115,6 @@ export default async function ArtworkRecordPage({ params }: PageProps) {
                 </SpreadGrid>
             </SpreadPanel>
 
-            {/* Further photographs of the same work, one plate per spread */}
             {entry.images.slice(1).map((src, i) => (
                 <SpreadPanel
                     key={src}
@@ -147,7 +146,6 @@ export default async function ArtworkRecordPage({ params }: PageProps) {
                     </SpreadGrid>
                 </SpreadPanel>
             ))}
-            {/* Works related to this one: its original and editions/versions, then its series */}
             {hasRelated && (
                 <SpreadPanel id="related" label="Related works" index={plates + 1}>
                     <div className="grid h-full grid-cols-1 content-start gap-y-10 py-6 lg:grid-cols-2 lg:gap-x-[clamp(2rem,5vw,6rem)] lg:py-8">

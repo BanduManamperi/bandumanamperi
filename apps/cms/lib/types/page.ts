@@ -1,7 +1,6 @@
 export type PageStatus = "draft" | "published" | "archived"
 export type PageContentType = "html" | "markdown" | "json"
 
-// Database schema (snake_case)
 export interface PageDB {
   id: string
   user_id: string
@@ -25,7 +24,6 @@ export interface PageDB {
   updated_at: string
 }
 
-// Application type (camelCase)
 export interface Page {
   id: string
   userId: string

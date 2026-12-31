@@ -5,8 +5,6 @@ export type ExhibitionType = "solo" | "group" | "online"
 export type ArtworkRelationType = "edition" | "version"
 export type SeriesStatus = "draft" | "published"
 
-// A named group of works with its own description, which can exist before
-// any work is uploaded into it.
 export interface SeriesDB {
   id: string
   name: string
@@ -62,7 +60,6 @@ export interface ExhibitionHistory {
   highlightOnHomepage?: boolean
 }
 
-// Database schema (snake_case)
 export interface ArtworkDB {
   id: string
   title: string | null
@@ -97,7 +94,6 @@ export interface ArtworkDB {
   media: string[] | null
   created_at: string
   updated_at: string
-  // Added by database-schema-series.sql; optional until every reader is updated
   series_id?: string | null
   series_number?: number | null
   parent_artwork_id?: string | null
@@ -107,7 +103,6 @@ export interface ArtworkDB {
   source_filename?: string | null
 }
 
-// Application type (camelCase)
 export interface Artwork {
   id: string
   title: string | null

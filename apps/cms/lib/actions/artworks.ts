@@ -59,7 +59,6 @@ function transformArtwork(artwork: ArtworkDB): Artwork {
   }
 }
 
-/** Columns added by database-schema-series.sql, mapped from camelCase. Only keys that were given. */
 function relationColumns(artwork: Partial<ArtworkInsert>): Partial<ArtworkDB> {
   const columns: Partial<ArtworkDB> = {}
   if (artwork.seriesId !== undefined) columns.series_id = artwork.seriesId
@@ -72,10 +71,6 @@ function relationColumns(artwork: Partial<ArtworkInsert>): Partial<ArtworkDB> {
   return columns
 }
 
-/**
- * A slug no other artwork uses: "wings", then "wings-2", "wings-3", ...
- * Works may share a title, so on create a clash is expected rather than an error.
- */
 async function uniqueArtworkSlug(
   supabase: Awaited<ReturnType<typeof createClient>>,
   base: string
@@ -109,7 +104,6 @@ export async function getArtworks(
     if (options.status) {
       query = query.eq("status", options.status)
     } else if (!options.includeDrafts) {
-      // By default, exclude drafts unless explicitly requested
       query = query.neq("status", "draft")
     }
 
@@ -133,7 +127,6 @@ export async function getArtworks(
       query = query.limit(options.limit)
     }
 
-    // Sort by sort_order first, then updated_at desc
     query = query.order("sort_order", { ascending: true }).order("updated_at", {
       ascending: false,
     })
@@ -191,9 +184,6 @@ export async function getArtwork(id: string): Promise<Artwork | null> {
   }
 }
 
-/**
- * Get a published artwork by slug (for public access)
- */
 export async function getArtworkBySlug(slug: string): Promise<Artwork | null> {
   const supabase = await createClient()
 
@@ -216,10 +206,8 @@ export async function getArtworkBySlug(slug: string): Promise<Artwork | null> {
 
 export async function createArtwork(artwork: ArtworkInsert): Promise<Artwork> {
   try {
-    // Verify authentication
     await requireAuth()
 
-    // Validate required fields
     if (!artwork.title || !artwork.title.trim()) {
       throw new AppError(
         ErrorType.REQUIRED_FIELD,
@@ -228,7 +216,6 @@ export async function createArtwork(artwork: ArtworkInsert): Promise<Artwork> {
       )
     }
 
-    // Validate slug if provided
     if (artwork.slug) {
       const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
       if (!slugPattern.test(artwork.slug)) {
@@ -242,7 +229,6 @@ export async function createArtwork(artwork: ArtworkInsert): Promise<Artwork> {
 
     const supabase = await createClient()
 
-    // A title entirely in Sinhala (or another non-Latin script) slugs to "", so fall back
     const slug = await uniqueArtworkSlug(supabase, artwork.slug || generateSlug(artwork.title) || "artwork")
 
     const { data, error } = await supabase
@@ -283,7 +269,6 @@ export async function createArtwork(artwork: ArtworkInsert): Promise<Artwork> {
       .single()
 
     if (error) {
-      // Check for duplicate slug error
       if (error.code === "23505" && error.message?.includes("slug")) {
         throw new AppError(
           ErrorType.DUPLICATE_ENTRY,
@@ -316,10 +301,8 @@ export async function updateArtwork(
   artwork: ArtworkUpdate
 ): Promise<Artwork> {
   try {
-    // Verify authentication
     await requireAuth()
 
-    // Validate artwork ID
     if (!artwork.id) {
       throw new AppError(
         ErrorType.REQUIRED_FIELD,
@@ -328,7 +311,6 @@ export async function updateArtwork(
       )
     }
 
-    // Validate slug if provided
     if (artwork.slug) {
       const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
       if (!slugPattern.test(artwork.slug)) {
@@ -384,7 +366,6 @@ export async function updateArtwork(
       .single()
 
     if (error) {
-      // Check for duplicate slug error
       if (error.code === "23505" && error.message?.includes("slug")) {
         throw new AppError(
           ErrorType.DUPLICATE_ENTRY,
@@ -393,7 +374,6 @@ export async function updateArtwork(
         )
       }
 
-      // Check if artwork was not found
       if (error.code === "PGRST116") {
         throw new AppError(
           ErrorType.NOT_FOUND,
@@ -424,10 +404,8 @@ export async function updateArtwork(
 
 export async function deleteArtwork(id: string): Promise<void> {
   try {
-    // Verify authentication
     await requireAuth()
 
-    // Validate artwork ID
     if (!id || !id.trim()) {
       throw new AppError(
         ErrorType.REQUIRED_FIELD,
@@ -438,7 +416,6 @@ export async function deleteArtwork(id: string): Promise<void> {
 
     const supabase = await createClient()
 
-    // Verify user is authenticated
     const {
       data: { user },
       error: authError,
@@ -452,7 +429,6 @@ export async function deleteArtwork(id: string): Promise<void> {
       )
     }
 
-    // Check if artwork exists before attempting to delete
     const { data: existingArtwork, error: checkError } = await supabase
       .from("artworks")
       .select("id, title")
@@ -473,7 +449,6 @@ export async function deleteArtwork(id: string): Promise<void> {
       .eq("id", id)
 
     if (error) {
-      // Check for foreign key constraint violations
       if (error.code === "23503") {
         throw new AppError(
           ErrorType.CONSTRAINT_VIOLATION,
@@ -501,13 +476,9 @@ export async function deleteArtwork(id: string): Promise<void> {
   }
 }
 
-/**
- * Duplicate an artwork (creates a copy with "-copy" appended to slug)
- */
 export async function duplicateArtwork(id: string): Promise<Artwork> {
   const supabase = await createClient()
 
-  // Verify user is authenticated
   const {
     data: { user },
     error: authError,
@@ -517,19 +488,17 @@ export async function duplicateArtwork(id: string): Promise<Artwork> {
     throw new Error("Unauthorized: You must be logged in to duplicate artworks")
   }
 
-  // Get the original artwork
   const original = await getArtwork(id)
   if (!original) {
     throw new Error("Artwork not found")
   }
 
-  // Create a new artwork with copied data
   const newArtwork: ArtworkInsert = {
     title: original.title ? `${original.title} (Copy)` : null,
     year: original.year,
     description: original.description,
     link: original.link,
-    featured: false, // Don't duplicate featured status
+    featured: false,
     category: original.category,
     medium: original.medium,
     width: original.width,
@@ -537,7 +506,7 @@ export async function duplicateArtwork(id: string): Promise<Artwork> {
     depth: original.depth,
     unit: original.unit,
     slug: original.slug ? `${original.slug}-copy` : null,
-    status: "draft", // Always duplicate as draft
+    status: "draft",
     tags: original.tags,
     series: original.series,
     materials: original.materials,
@@ -557,20 +526,14 @@ export async function duplicateArtwork(id: string): Promise<Artwork> {
   return createArtwork(newArtwork)
 }
 
-/**
- * Increment views count for an artwork (works for public access)
- */
 export async function incrementArtworkViews(id: string): Promise<void> {
   const supabase = await createClient()
 
-  // Use RPC function if available, otherwise increment directly
-  // This works for both authenticated and public access
   const { error: rpcError } = await supabase.rpc("increment_artwork_views", {
     artwork_id: id,
   })
 
   if (rpcError) {
-    // Fallback: Get current views and increment (requires read access)
     const { data: artwork, error: fetchError } = await supabase
       .from("artworks")
       .select("views_count")
@@ -578,19 +541,16 @@ export async function incrementArtworkViews(id: string): Promise<void> {
       .single()
 
     if (fetchError || !artwork) {
-      // Silently fail - views tracking is not critical
       console.error("Failed to increment views:", fetchError)
       return
     }
 
-    // Update views count (this requires update permission)
     const { error: updateError } = await supabase
       .from("artworks")
       .update({ views_count: (artwork.views_count || 0) + 1 })
       .eq("id", id)
 
     if (updateError) {
-      // Silently fail - views tracking is not critical
       console.error("Failed to increment views:", updateError)
       return
     }

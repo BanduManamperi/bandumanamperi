@@ -2,6 +2,7 @@ import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getExhibitions, type Exhibition } from "@/lib/actions/exhibitions";
 import { getExhibitionImageUrl, generateExhibitionSlug } from "@/lib/utils/supabase-storage";
+import { linkPreviewImage } from "@/lib/utils/link-preview-image";
 import { getExhibitionScheduleStatus, getExhibitionYear } from "@bandumanamperi/types";
 import { DocumentSheet } from "@/components/sheet/document-sheet";
 import { ExhibitionDetail, type ExhibitionDetailData, type ExhibitionStatus } from "@/components/exhibitions/exhibition-detail";
@@ -20,17 +21,14 @@ function mapExhibition(ex: Exhibition): ExhibitionDetailData {
         ex.type === "solo" ? "Solo Exhibition" :
         ex.type === "group" ? "Group Exhibition" : "Online Exhibition";
 
-    // Venue field may encode "Venue Name · Street Address"
     const venueParts = ex.venue.split(" · ");
     const venue = venueParts[0]?.trim() ?? ex.venue;
     const address = venueParts[1]?.trim() ?? "";
 
-    // Split about text into paragraphs (double-newline or single-newline)
     const aboutParagraphs = ex.about
         ? ex.about.split(/\n\n|\n/).map(p => p.trim()).filter(Boolean)
         : [];
 
-    // Reception from startTime/endTime if they exist
     const reception =
         ex.startTime && ex.endTime
             ? { date: ex.startDate, start: ex.startTime, end: ex.endTime }
@@ -76,7 +74,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     return {
         title: exhibition.name,
         description: exhibition.about?.slice(0, 160) || `${exhibition.name}, ${exhibition.venue}.`,
-        openGraph: { title: `${exhibition.name} | Bandu Manamperi`, images: cover ? [cover] : undefined },
+        openGraph: { title: `${exhibition.name} | Bandu Manamperi`, images: cover ? [linkPreviewImage(cover)] : undefined },
     };
 }
 

@@ -1,7 +1,3 @@
-/**
- * Curriculum Vitae data for Bandu Manamperi
- * Static fallback data. getCVData() fetches live data from Supabase (cv_entries table).
- */
 import { createClient } from '@/lib/supabase/server'
 import { withoutDashes } from "@/lib/text";
 
@@ -678,8 +674,6 @@ export const cvData: CVData = {
     publicCollections: [],
 };
 
-// ── Live data from Supabase ───────────────────────────────────────────────────
-
 type DBRow = {
     id: string;
     section: string;
@@ -701,10 +695,6 @@ function rowsToCollections(rows: DBRow[]): CVCollection[] {
     return rows.map((r) => ({ name: withoutDashes(r.title) }));
 }
 
-/**
- * Fetches CV data from Supabase. Falls back to static cvData on error.
- * Call this in server components / page.tsx files.
- */
 export async function getCVData(): Promise<CVData> {
     try {
         const supabase = await createClient();

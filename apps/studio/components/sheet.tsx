@@ -2,12 +2,6 @@
 
 import { useId, useRef } from "react";
 
-// A sheet over the page, for reading or writing at length without leaving
-// it: one comfortable column under a title and a Close. Escape, Close, or a
-// click outside the sheet closes it, and focus goes back to the button that
-// opened it. On a phone the sheet fills the screen. It stays in the page
-// while it is closed, so anything typed into it is still there when it
-// opens again.
 export function Sheet({
     label,
     title,
@@ -15,11 +9,9 @@ export function Sheet({
     className = "",
     children,
 }: {
-    /** What the button that opens the sheet says. */
     label: React.ReactNode;
     title: string;
     subtitle?: string | null;
-    /** Classes for the button that opens the sheet. */
     className?: string;
     children: React.ReactNode;
 }) {
@@ -35,8 +27,6 @@ export function Sheet({
         node.showModal();
         overflow.current = document.body.style.overflow;
         document.body.style.overflow = "hidden";
-        // Focus starts on the first field to fill in when there is one, and
-        // otherwise on the text, so the keys scroll it straight away.
         const start = body.current?.querySelector<HTMLElement>("[data-autofocus]") ?? body.current;
         start?.focus();
     };

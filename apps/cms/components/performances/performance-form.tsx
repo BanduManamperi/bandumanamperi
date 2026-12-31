@@ -1,12 +1,13 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { createClient } from "@/lib/supabase/client"
 import { useErrorReport } from "@/hooks/use-error-report"
 import { ErrorReportDialog } from "@/components/error-report-dialog"
-import { parseStorageError } from "@/lib/utils/error-handler"
+import { AppError, parseStorageError } from "@/lib/utils/error-handler"
+import { uploadFile } from "@/lib/storage/upload-file"
 import Image from "next/image"
 import {
   Dialog,
@@ -48,6 +49,9 @@ interface PerformanceFormProps {
   editingPerformance: Performance | null
 }
 
+const MAX_COVER_IMAGE_BYTES = 10 * 1024 * 1024
+const MAX_MEDIA_FILE_BYTES = 50 * 1024 * 1024
+
 const generateUniqueName = (file: File) => {
   const extension = file.name.split(".").pop() ?? ""
   const randomPart =
@@ -55,6 +59,71 @@ const generateUniqueName = (file: File) => {
       ? crypto.randomUUID()
       : Math.random().toString(36).slice(2)
   return `${randomPart}.${extension}`
+}
+
+function performanceFormData(editingPerformance: Performance | null): PerformanceInsert {
+  if (!editingPerformance) {
+    return {
+      title: "",
+      description: "",
+      venue: "",
+      location: "",
+      date: "",
+      time: "",
+      duration: "",
+      type: "solo",
+      category: "",
+      director: "",
+      choreographer: "",
+      composer: "",
+      collaborators: "",
+      coverImage: null,
+      media: [],
+      videoUrl: "",
+      about: "",
+      programNotes: "",
+      reviews: "",
+      ticketsUrl: "",
+      websiteUrl: "",
+      slug: "",
+      status: "draft",
+      featured: false,
+      tags: [],
+      awards: "",
+      audienceSize: null,
+      sortOrder: 0,
+    }
+  }
+  return {
+    title: editingPerformance.title,
+    description: editingPerformance.description || "",
+    venue: editingPerformance.venue || "",
+    location: editingPerformance.location || "",
+    date: editingPerformance.date || "",
+    time: editingPerformance.time || "",
+    duration: editingPerformance.duration || "",
+    type: editingPerformance.type,
+    category: editingPerformance.category || "",
+    director: editingPerformance.director || "",
+    choreographer: editingPerformance.choreographer || "",
+    composer: editingPerformance.composer || "",
+    collaborators: editingPerformance.collaborators || "",
+    coverImage: editingPerformance.coverImage,
+    media: editingPerformance.media || [],
+    videoUrl: editingPerformance.videoUrl || "",
+    about: editingPerformance.about || "",
+    programNotes: editingPerformance.programNotes || "",
+    reviews: editingPerformance.reviews || "",
+    ticketsUrl: editingPerformance.ticketsUrl || "",
+    websiteUrl: editingPerformance.websiteUrl || "",
+    slug: editingPerformance.slug || "",
+    status: editingPerformance.status,
+    featured: editingPerformance.featured,
+    tags: editingPerformance.tags || [],
+    awards: editingPerformance.awards || "",
+    audienceSize: editingPerformance.audienceSize,
+    sortOrder: editingPerformance.sortOrder,
+  }
 }
 
 export function PerformanceForm({
@@ -65,133 +134,33 @@ export function PerformanceForm({
   const router = useRouter()
   const supabase = createClient()
   const isEditing = !!editingPerformance
+  const coverImageUrl = (performance: Performance | null) =>
+    performance?.coverImage
+      ? supabase.storage.from("performances").getPublicUrl(performance.coverImage).data.publicUrl
+      : null
   const { isOpen: isErrorReportOpen, error: reportError, reportError: showErrorReport, closeDialog } = useErrorReport()
 
-  const [formData, setFormData] = useState<PerformanceInsert>({
-    title: "",
-    description: "",
-    venue: "",
-    location: "",
-    date: "",
-    time: "",
-    duration: "",
-    type: "solo",
-    category: "",
-    director: "",
-    choreographer: "",
-    composer: "",
-    collaborators: "",
-    coverImage: null,
-    media: [],
-    videoUrl: "",
-    about: "",
-    programNotes: "",
-    reviews: "",
-    ticketsUrl: "",
-    websiteUrl: "",
-    slug: "",
-    status: "draft",
-    featured: false,
-    tags: [],
-    awards: "",
-    audienceSize: null,
-    sortOrder: 0,
-  })
+  const [formData, setFormData] = useState<PerformanceInsert>(() => performanceFormData(editingPerformance))
 
   const [isLoading, setIsLoading] = useState(false)
   const [selectedCoverImage, setSelectedCoverImage] = useState<File | null>(null)
   const [selectedMediaFiles, setSelectedMediaFiles] = useState<File[]>([])
-  const [coverImagePreview, setCoverImagePreview] = useState<string | null>(null)
+  const [coverImagePreview, setCoverImagePreview] = useState<string | null>(() => coverImageUrl(editingPerformance))
   const [tagInput, setTagInput] = useState("")
 
-  useEffect(() => {
-    if (editingPerformance) {
-      setFormData({
-        title: editingPerformance.title,
-        description: editingPerformance.description || "",
-        venue: editingPerformance.venue || "",
-        location: editingPerformance.location || "",
-        date: editingPerformance.date || "",
-        time: editingPerformance.time || "",
-        duration: editingPerformance.duration || "",
-        type: editingPerformance.type,
-        category: editingPerformance.category || "",
-        director: editingPerformance.director || "",
-        choreographer: editingPerformance.choreographer || "",
-        composer: editingPerformance.composer || "",
-        collaborators: editingPerformance.collaborators || "",
-        coverImage: editingPerformance.coverImage,
-        media: editingPerformance.media || [],
-        videoUrl: editingPerformance.videoUrl || "",
-        about: editingPerformance.about || "",
-        programNotes: editingPerformance.programNotes || "",
-        reviews: editingPerformance.reviews || "",
-        ticketsUrl: editingPerformance.ticketsUrl || "",
-        websiteUrl: editingPerformance.websiteUrl || "",
-        slug: editingPerformance.slug || "",
-        status: editingPerformance.status,
-        featured: editingPerformance.featured,
-        tags: editingPerformance.tags || [],
-        awards: editingPerformance.awards || "",
-        audienceSize: editingPerformance.audienceSize,
-        sortOrder: editingPerformance.sortOrder,
-      })
-      setSelectedCoverImage(null)
-      setSelectedMediaFiles([])
-      if (editingPerformance.coverImage) {
-        const { data } = supabase.storage
-          .from("performances")
-          .getPublicUrl(editingPerformance.coverImage)
-        setCoverImagePreview(data.publicUrl)
-      } else {
-        setCoverImagePreview(null)
-      }
-    } else {
-      setFormData({
-        title: "",
-        description: "",
-        venue: "",
-        location: "",
-        date: "",
-        time: "",
-        duration: "",
-        type: "solo",
-        category: "",
-        director: "",
-        choreographer: "",
-        composer: "",
-        collaborators: "",
-        coverImage: null,
-        media: [],
-        videoUrl: "",
-        about: "",
-        programNotes: "",
-        reviews: "",
-        ticketsUrl: "",
-        websiteUrl: "",
-        slug: "",
-        status: "draft",
-        featured: false,
-        tags: [],
-        awards: "",
-        audienceSize: null,
-        sortOrder: 0,
-      })
-      setSelectedCoverImage(null)
-      setSelectedMediaFiles([])
-      setCoverImagePreview(null)
-    }
+  const [resetFor, setResetFor] = useState({ editingPerformance, isOpen })
+  if (resetFor.editingPerformance !== editingPerformance || resetFor.isOpen !== isOpen) {
+    setResetFor({ editingPerformance, isOpen })
+    setFormData(performanceFormData(editingPerformance))
+    setSelectedCoverImage(null)
+    setSelectedMediaFiles([])
+    setCoverImagePreview(coverImageUrl(editingPerformance))
     setTagInput("")
-  }, [editingPerformance, isOpen, supabase.storage])
+  }
 
   const handleCoverImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
-
-    if (file.size > 10 * 1024 * 1024) {
-      toast.error("Cover image must be less than 10MB")
-      return
-    }
 
     if (!file.type.startsWith("image/")) {
       toast.error("Cover image must be an image file")
@@ -208,7 +177,8 @@ export function PerformanceForm({
     if (files.length === 0) return
 
     const validFiles = files.filter((file) => {
-      if (file.size > 50 * 1024 * 1024) {
+      const isStoredAsSelected = !file.type.startsWith("image/")
+      if (isStoredAsSelected && file.size > MAX_MEDIA_FILE_BYTES) {
         toast.error(`${file.name} is too large (max 50MB)`)
         return false
       }
@@ -289,59 +259,43 @@ export function PerformanceForm({
     try {
       let coverImagePath = formData.coverImage
 
-      // Upload cover image if new file is selected
       if (selectedCoverImage) {
-        // Validate file size (50MB max)
-        const maxSize = 50 * 1024 * 1024 // 50MB
-        if (selectedCoverImage.size > maxSize) {
-          throw new Error(`Cover image is too large. Maximum size is 50MB. Your file is ${(selectedCoverImage.size / 1024 / 1024).toFixed(2)}MB.`)
-        }
-
-        const uniqueName = generateUniqueName(selectedCoverImage)
-        const { error: uploadError } = await supabase.storage
-          .from("performances")
-          .upload(uniqueName, selectedCoverImage)
-
-        if (uploadError) {
-          const storageError = parseStorageError(uploadError, selectedCoverImage.name)
+        try {
+          const stored = await uploadFile("performances", selectedCoverImage, generateUniqueName, {
+            maxSizeBytes: MAX_COVER_IMAGE_BYTES,
+          })
+          coverImagePath = stored.path
+        } catch (uploadError) {
           console.error("Cover image upload error:", uploadError)
-          throw storageError
+          throw uploadError instanceof AppError
+            ? uploadError
+            : parseStorageError(uploadError, selectedCoverImage.name)
         }
-        coverImagePath = uniqueName
       }
 
-      // Upload new media files
       const newMediaPaths: string[] = []
       const uploadErrors: string[] = []
       
       for (const file of selectedMediaFiles) {
-        // Validate file size
-        const maxSize = 50 * 1024 * 1024 // 50MB
-        if (file.size > maxSize) {
-          uploadErrors.push(`${file.name}: Too large (${(file.size / 1024 / 1024).toFixed(2)}MB)`)
-          continue
-        }
-
-        const uniqueName = generateUniqueName(file)
-        const { error: uploadError } = await supabase.storage
-          .from("performances")
-          .upload(uniqueName, file)
-
-        if (uploadError) {
+        try {
+          const stored = await uploadFile("performances", file, generateUniqueName, {
+            maxSizeBytes: MAX_MEDIA_FILE_BYTES,
+          })
+          newMediaPaths.push(stored.path)
+        } catch (uploadError) {
           console.error("Error uploading media file:", uploadError)
-          const storageError = parseStorageError(uploadError, file.name)
-          uploadErrors.push(`${file.name}: ${storageError.message}`)
-          continue
+          uploadErrors.push(
+            uploadError instanceof AppError
+              ? uploadError.message
+              : `${file.name}: ${parseStorageError(uploadError, file.name).message}`
+          )
         }
-        newMediaPaths.push(uniqueName)
       }
 
-      // Show warnings for failed uploads
       if (uploadErrors.length > 0) {
         toast.warning(`Some files failed to upload: ${uploadErrors.join(", ")}`)
       }
 
-      // Combine existing and new media paths
       const allMediaPaths = [...(formData.media || []), ...newMediaPaths]
 
       const performanceData: PerformanceInsert = {
@@ -369,7 +323,6 @@ export function PerformanceForm({
     } catch (err) {
       console.error("Error saving performance:", err)
       
-      // Show detailed error message with report option
       const errorMessage = err instanceof Error ? err.message : "Failed to save performance"
       toast.error(errorMessage, {
         duration: 6000,
@@ -410,7 +363,6 @@ export function PerformanceForm({
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-6">
-          {/* Basic Information */}
           <div className="space-y-4">
             <h3 className="font-semibold">Basic Information</h3>
 
@@ -478,7 +430,6 @@ export function PerformanceForm({
             </div>
           </div>
 
-          {/* Performance Details */}
           <div className="space-y-4">
             <h3 className="font-semibold">Performance Details</h3>
 
@@ -551,7 +502,6 @@ export function PerformanceForm({
             </div>
           </div>
 
-          {/* Collaborators */}
           <div className="space-y-4">
             <h3 className="font-semibold">Collaborators</h3>
 
@@ -607,7 +557,6 @@ export function PerformanceForm({
             </div>
           </div>
 
-          {/* Media */}
           <div className="space-y-4">
             <h3 className="font-semibold">Media</h3>
 
@@ -660,7 +609,6 @@ export function PerformanceForm({
                 Upload images or videos (max 50MB each)
               </p>
 
-              {/* Existing media files */}
               {isEditing && formData.media && formData.media.length > 0 && (
                 <div className="mt-2 space-y-2">
                   <p className="text-sm font-medium">Existing Files:</p>
@@ -689,7 +637,6 @@ export function PerformanceForm({
                 </div>
               )}
 
-              {/* New media files to upload */}
               {selectedMediaFiles.length > 0 && (
                 <div className="mt-2 space-y-2">
                   <p className="text-sm font-medium">Files to Upload:</p>
@@ -734,7 +681,6 @@ export function PerformanceForm({
             </div>
           </div>
 
-          {/* Content */}
           <div className="space-y-4">
             <h3 className="font-semibold">Content</h3>
 
@@ -778,7 +724,6 @@ export function PerformanceForm({
             </div>
           </div>
 
-          {/* Links */}
           <div className="space-y-4">
             <h3 className="font-semibold">Links</h3>
 
@@ -811,7 +756,6 @@ export function PerformanceForm({
             </div>
           </div>
 
-          {/* SEO & Organization */}
           <div className="space-y-4">
             <h3 className="font-semibold">SEO & Organization</h3>
 
@@ -977,7 +921,6 @@ export function PerformanceForm({
         </DialogContent>
       </Dialog>
 
-      {/* Error Report Dialog */}
       {reportError && (
         <ErrorReportDialog
           open={isErrorReportOpen}

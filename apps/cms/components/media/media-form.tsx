@@ -1,9 +1,10 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { createClient } from "@/lib/supabase/client"
+import { uploadFile } from "@/lib/storage/upload-file"
 import {
   Dialog,
   DialogContent,
@@ -33,6 +34,8 @@ interface MediaFormProps {
   editingMedia: MediaItem | null
 }
 
+const MAX_FILE_BYTES = 50 * 1024 * 1024
+
 const generateUniqueName = (file: File) => {
   const extension = file.name.split(".").pop() ?? ""
   const randomPart = typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2)
@@ -47,69 +50,62 @@ const getFileType = (mimeType: string): string => {
   return "other"
 }
 
+function mediaFormData(editingMedia: MediaItem | null): MediaInsert {
+  if (!editingMedia) {
+    return {
+      title: "",
+      description: "",
+      fileUrl: "",
+      fileType: "image",
+      fileSize: null,
+      mimeType: null,
+      altText: "",
+      tags: [],
+      folder: "",
+      featured: false,
+    }
+  }
+  return {
+    title: editingMedia.title,
+    description: editingMedia.description || "",
+    fileUrl: editingMedia.fileUrl,
+    fileType: editingMedia.fileType,
+    fileSize: editingMedia.fileSize,
+    mimeType: editingMedia.mimeType,
+    altText: editingMedia.altText || "",
+    tags: editingMedia.tags || [],
+    folder: editingMedia.folder || "",
+    featured: editingMedia.featured,
+  }
+}
+
 export function MediaForm({ isOpen, onClose, editingMedia }: MediaFormProps) {
   const router = useRouter()
   const supabase = createClient()
   const isEditing = !!editingMedia
 
-  const [formData, setFormData] = useState<MediaInsert>({
-    title: "",
-    description: "",
-    fileUrl: "",
-    fileType: "image",
-    fileSize: null,
-    mimeType: null,
-    altText: "",
-    tags: [],
-    folder: "",
-    featured: false,
-  })
+  const [formData, setFormData] = useState<MediaInsert>(() => mediaFormData(editingMedia))
 
   const [isLoading, setIsLoading] = useState(false)
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null)
+  const [previewUrl, setPreviewUrl] = useState<string | null>(editingMedia?.fileType === "image" ? editingMedia.fileUrl : null)
   const [tagInput, setTagInput] = useState("")
 
-  useEffect(() => {
-    if (editingMedia) {
-      setFormData({
-        title: editingMedia.title,
-        description: editingMedia.description || "",
-        fileUrl: editingMedia.fileUrl,
-        fileType: editingMedia.fileType,
-        fileSize: editingMedia.fileSize,
-        mimeType: editingMedia.mimeType,
-        altText: editingMedia.altText || "",
-        tags: editingMedia.tags || [],
-        folder: editingMedia.folder || "",
-        featured: editingMedia.featured,
-      })
-      setSelectedFile(null)
-      setPreviewUrl(editingMedia.fileType === "image" ? editingMedia.fileUrl : null)
-    } else {
-      setFormData({
-        title: "",
-        description: "",
-        fileUrl: "",
-        fileType: "image",
-        fileSize: null,
-        mimeType: null,
-        altText: "",
-        tags: [],
-        folder: "",
-        featured: false,
-      })
-      setSelectedFile(null)
-      setPreviewUrl(null)
-    }
+  const [resetFor, setResetFor] = useState({ editingMedia, isOpen })
+  if (resetFor.editingMedia !== editingMedia || resetFor.isOpen !== isOpen) {
+    setResetFor({ editingMedia, isOpen })
+    setFormData(mediaFormData(editingMedia))
+    setSelectedFile(null)
+    setPreviewUrl(editingMedia?.fileType === "image" ? editingMedia.fileUrl : null)
     setTagInput("")
-  }, [editingMedia, isOpen])
+  }
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
 
-    if (file.size > 50 * 1024 * 1024) {
+    const isStoredAsSelected = !file.type.startsWith("image/")
+    if (isStoredAsSelected && file.size > MAX_FILE_BYTES) {
       toast.error("File size must be less than 50MB")
       return
     }
@@ -118,8 +114,6 @@ export function MediaForm({ isOpen, onClose, editingMedia }: MediaFormProps) {
     setFormData((prev) => ({
       ...prev,
       fileType: getFileType(file.type) as any,
-      fileSize: file.size,
-      mimeType: file.type,
       title: prev.title || file.name.split(".")[0],
     }))
 
@@ -153,27 +147,21 @@ export function MediaForm({ isOpen, onClose, editingMedia }: MediaFormProps) {
     setIsLoading(true)
 
     try {
-      let fileUrl = formData.fileUrl
+      let { fileUrl, fileSize, mimeType } = formData
 
-      // Upload file if new file is selected
       if (selectedFile) {
-        const uniqueName = generateUniqueName(selectedFile)
-        // Use folder path if specified, otherwise upload to root
-        const filePath = formData.folder ? `${formData.folder}/${uniqueName}` : uniqueName
-        
-        const { error: uploadError } = await supabase.storage
-          .from("media")
-          .upload(filePath, selectedFile)
-
-        if (uploadError) {
-          throw uploadError
-        }
-
-        const { data: { publicUrl } } = supabase.storage
-          .from("media")
-          .getPublicUrl(filePath)
-
-        fileUrl = publicUrl
+        const stored = await uploadFile(
+          "media",
+          selectedFile,
+          (prepared) => {
+            const uniqueName = generateUniqueName(prepared)
+            return formData.folder ? `${formData.folder}/${uniqueName}` : uniqueName
+          },
+          { maxSizeBytes: MAX_FILE_BYTES }
+        )
+        fileUrl = supabase.storage.from("media").getPublicUrl(stored.path).data.publicUrl
+        fileSize = stored.sizeBytes
+        mimeType = stored.mimeType
       }
 
       if (isEditing && editingMedia) {
@@ -181,12 +169,16 @@ export function MediaForm({ isOpen, onClose, editingMedia }: MediaFormProps) {
           id: editingMedia.id,
           ...formData,
           fileUrl,
+          fileSize,
+          mimeType,
         })
         toast.success("Media updated successfully")
       } else {
         await createMedia({
           ...formData,
           fileUrl,
+          fileSize,
+          mimeType,
         })
         toast.success("Media uploaded successfully")
       }

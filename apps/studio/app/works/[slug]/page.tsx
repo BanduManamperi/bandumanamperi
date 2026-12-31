@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { ViewingRoom } from "@/components/viewing-room";
 import { getProportion } from "@/lib/image-shape";
 import { getRoom } from "@/lib/inventory";
+import { linkPreviewImage } from "@/lib/link-preview-image";
 import { offerLine } from "@/lib/price";
 
 interface PageProps {
@@ -25,7 +26,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
         openGraph: {
             title: `${title} | Bandu Manamperi`,
             description: work.description || `${title} from the studio of Bandu Manamperi.`,
-            images: work.images[0] ? [work.images[0]] : undefined,
+            images: work.images[0] ? [linkPreviewImage(work.images[0])] : undefined,
         },
     };
 }

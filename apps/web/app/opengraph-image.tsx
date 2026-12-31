@@ -7,8 +7,6 @@ export const alt = "Bandu Manamperi, contemporary artist, in his studio";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-// The link preview is drawn as one spread, like the home page: the monogram
-// and name on the left page, the studio photograph on the right.
 export default async function OpenGraphImage() {
     const assets = join(process.cwd(), "assets");
     const [light, regular, photo] = await Promise.all([

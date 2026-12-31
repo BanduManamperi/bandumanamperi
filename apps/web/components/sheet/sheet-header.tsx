@@ -1,8 +1,6 @@
 import Link from "next/link";
 import { Monogram } from "@/components/brand/monogram";
 
-// Running head shared by every sheet: the monogram and name, the way home, as
-// on any site.
 export function SheetHeader() {
     return (
         <header className="flex shrink-0 items-center px-[var(--sheet-pad)] pt-4 text-[0.6875rem] text-muted-foreground">

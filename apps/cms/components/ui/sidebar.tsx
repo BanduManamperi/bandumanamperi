@@ -88,13 +88,12 @@ function SidebarProvider({
     [setOpenProp, open]
   )
 
-  // Helper to toggle the sidebar.
   const toggleSidebar = React.useCallback(() => {
     return isMobile ? setOpenMobile((open) => !open) : setOpen((open) => !open)
   }, [isMobile, setOpen, setOpenMobile])
 
   // Adds a keyboard shortcut to toggle the sidebar.
-  React.useEffect(() => {
+  const listenForShortcut = React.useCallback(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (
         event.key === SIDEBAR_KEYBOARD_SHORTCUT &&
@@ -130,6 +129,7 @@ function SidebarProvider({
     <SidebarContext.Provider value={contextValue}>
       <TooltipProvider delayDuration={0}>
         <div
+          ref={listenForShortcut}
           data-slot="sidebar-wrapper"
           style={
             {
@@ -185,7 +185,6 @@ function Sidebar({
     )
   }
 
-  // Always render Sheet on mobile (even when closed) so the trigger works
   if (isMobile) {
     return (
       <Sheet open={openMobile} onOpenChange={setOpenMobile} {...props}>
@@ -225,7 +224,6 @@ function Sidebar({
 
   const isCollapsed = state === "collapsed"
 
-  // Calculate gap width (space reserved for sidebar)
   let gapWidth: string
   if (isCollapsed && collapsible === "offcanvas") {
     gapWidth = "0"
@@ -239,7 +237,6 @@ function Sidebar({
     gapWidth = "var(--sidebar-width, 16rem)"
   }
 
-  // Calculate container width (actual sidebar width)
   let containerWidth: string
   if (isCollapsed && collapsible === "offcanvas") {
     containerWidth = "var(--sidebar-width, 16rem)"
@@ -253,9 +250,6 @@ function Sidebar({
     containerWidth = "var(--sidebar-width, 16rem)"
   }
 
-  // Calculate container position
-  // For offcanvas mode: slide off-screen when collapsed
-  // For icon mode: stay at position 0 (just narrower)
   let containerLeft: string | undefined
   let containerRight: string | undefined
 
@@ -679,8 +673,6 @@ function SidebarMenuSkeleton({
 }: React.ComponentProps<"div"> & {
   showIcon?: boolean
 }) {
-  // A width between 50 and 90% that varies per skeleton but is the same on
-  // server and client (Math.random() in render made hydration impure).
   const id = React.useId()
   const width = React.useMemo(() => {
     let hash = 0

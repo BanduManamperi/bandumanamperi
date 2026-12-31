@@ -1,4 +1,3 @@
-// CMS text is normalised on read. Numeric ranges become "to"; other dashes become commas.
 export function withoutDashes(value: string): string {
     return value
         .replace(/(\d)\s*[–—-]\s*(\d)/g, "$1 to $2")
@@ -7,8 +6,6 @@ export function withoutDashes(value: string): string {
         .replace(/\s+-\s+/g, ", ");
 }
 
-// Straight quotes become curly ones, and three dots an ellipsis, as a typesetter would set them.
-// A quote at the start, or after a space, bracket or dash, opens; any other closes.
 export function typeset(value: string): string {
     return value
         .replace(/\.\.\./g, "\u2026")

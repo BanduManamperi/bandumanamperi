@@ -1,7 +1,8 @@
 import type { NextConfig } from "next";
 
+const OPTIMISED_IMAGE_TTL_SECONDS = 31 * 24 * 60 * 60;
+
 const nextConfig: NextConfig = {
-  // Let phones on the LAN load the Next.js dev server (CSS/JS).
   allowedDevOrigins: [
     "192.168.2.240",
     "127.0.0.1",
@@ -14,6 +15,7 @@ const nextConfig: NextConfig = {
   ],
 
   images: {
+    minimumCacheTTL: OPTIMISED_IMAGE_TTL_SECONDS,
     remotePatterns: [
       {
         protocol: 'https',
@@ -25,7 +27,6 @@ const nextConfig: NextConfig = {
       },
     ],
   },
-  /* config options here */
 };
 
 export default nextConfig;

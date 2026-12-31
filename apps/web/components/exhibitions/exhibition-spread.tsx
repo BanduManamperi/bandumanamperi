@@ -30,14 +30,10 @@ export function statusDotClass(status: ExhibitionScheduleStatus): string {
     }
 }
 
-// The few lines a spread has room for, in whole sentences from the first
-// paragraph, so the text ends on a full stop rather than mid-phrase. Press
-// texts are long and arrive with paragraph breaks flattened to double spaces.
 const STANDFIRST_CHARS = 240;
 
 export function exhibitionStandfirst(about: string): string {
     const paragraph = about.split(/\n+|\s{2,}/).map((p) => p.trim()).find(Boolean) ?? "";
-    // Split after a full stop that ends a sentence, not an initial ("S. H. Sarath").
     const sentences = paragraph.split(/(?<=(?<!\b[A-Z])[.!?][’'"]?)\s+(?=[‘'"A-Z])/);
     let out = sentences[0] ?? "";
     for (const sentence of sentences.slice(1)) {
@@ -51,12 +47,10 @@ export function exhibitionHref(ex: Exhibition) {
     return `/exhibitions/${generateExhibitionSlug(ex.name, getExhibitionYear(ex))}`;
 }
 
-/** The id of an exhibition's spread on /exhibitions, so its record can link back to it. */
 export function exhibitionPanelId(ex: Exhibition) {
     return `exhibition-${generateExhibitionSlug(ex.name, getExhibitionYear(ex))}`;
 }
 
-/** An exhibition's cover as the right page of a spread, linked to its record. */
 export function ExhibitionCover({ exhibition, priority = false }: { exhibition: Exhibition; priority?: boolean }) {
     const image = getExhibitionImageUrl(exhibition.coverImage) || PLACEHOLDERS.exhibition.url;
     return (
@@ -84,9 +78,6 @@ export function ExhibitionCover({ exhibition, priority = false }: { exhibition: 
     );
 }
 
-// One exhibition laid out as a portfolio spread: status and title at the head
-// of the left page, a few lines and the facts at its foot, the cover image
-// across the right.
 export function ExhibitionSpread({
     exhibition,
     headingLevel = "h2",

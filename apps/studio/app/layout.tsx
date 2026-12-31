@@ -13,10 +13,6 @@ const notoSans = Noto_Sans({
     subsets: ["latin"],
 });
 
-// Titles and notes are often part Sinhala, which none of the faces above
-// carry. These step in for those letters only, so every reader sees the same
-// Sinhala instead of whatever their system has. They load only on a page that
-// uses them.
 const sansSinhala = Noto_Sans_Sinhala({
     variable: "--font-sans-sinhala",
     subsets: ["sinhala"],
@@ -29,23 +25,18 @@ const serifSinhala = Noto_Serif_Sinhala({
     preload: false,
 });
 
-// The one serif moment: the wordmark, and the ampersand in the big
-// headlines. Everywhere else is set in Anton or Noto Sans.
 const fraunces = Fraunces({
     variable: "--font-fraunces",
     style: ["normal", "italic"],
     subsets: ["latin"],
 });
 
-// The page headlines: tall, condensed, heavy - the loudest thing on the
-// page, used once per page and nowhere else.
 const anton = Anton({
     variable: "--font-anton",
     weight: "400",
     subsets: ["latin"],
 });
 
-// The catalogue's labels: titles and numbers set like a collection sheet.
 const plexMono = IBM_Plex_Mono({
     variable: "--font-plex-mono",
     weight: ["400", "500"],

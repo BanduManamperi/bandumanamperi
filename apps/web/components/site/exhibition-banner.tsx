@@ -30,12 +30,10 @@ function ExhibitionBannerItem({ exhibition }: { exhibition: Exhibition }) {
             aria-label={`View ${exhibition.name}`}
         >
             <div className="flex items-center gap-3 min-w-0 overflow-hidden">
-                {/* Status badge — inverted fill for strong visibility */}
                 <span className="shrink-0 inline-flex items-center gap-1.5 bg-foreground text-background text-[10px] font-medium tracking-widest uppercase px-2 py-0.5">
                     <span className="w-1 h-1 rounded-full bg-background opacity-70" aria-hidden />
                     {statusLabel}
                 </span>
-                {/* Exhibition name */}
                 <span className="text-sm font-medium text-foreground truncate">
                     {exhibition.name}
                 </span>
@@ -48,7 +46,6 @@ function ExhibitionBannerItem({ exhibition }: { exhibition: Exhibition }) {
                     {schedule}
                 </span>
             </div>
-            {/* Link — matches "View all exhibitions" section link style */}
             <span className="inline-flex items-center gap-1.5 shrink-0 text-sm font-medium uppercase tracking-wider text-foreground group-hover:text-muted-foreground transition-colors">
                 View
                 <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden />

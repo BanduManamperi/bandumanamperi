@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 
-import { useState, useEffect, useMemo } from "react"
+import { useState, useMemo } from "react"
 import {
     IconDotsVertical,
     IconEdit,
@@ -45,6 +45,8 @@ import {
 import { ArtworkForm } from "./artwork-form"
 import { ArtworkPreview } from "./artwork-preview"
 import { BulkActions } from "./bulk-actions"
+import type { SeriesOption } from "./form/series-picker"
+import type { Exhibition } from "@/lib/actions/exhibitions"
 import { Checkbox } from "@/components/ui/checkbox"
 import type { Artwork, ArtworkStatus } from "@/lib/types/artwork"
 import { deleteArtwork, duplicateArtwork } from "@/lib/actions/artworks"
@@ -55,9 +57,11 @@ import { IconUpload } from "@tabler/icons-react"
 
 interface ArtworksProps {
     initialArtworks: Artwork[]
+    series: SeriesOption[]
+    exhibitions: Exhibition[]
 }
 
-const Artworks = ({ initialArtworks }: ArtworksProps) => {
+const Artworks = ({ initialArtworks, series, exhibitions }: ArtworksProps) => {
     const router = useRouter()
     const [artworks, setArtworks] = useState<Artwork[]>(initialArtworks)
     const [isFormOpen, setIsFormOpen] = useState(false)
@@ -71,12 +75,12 @@ const Artworks = ({ initialArtworks }: ArtworksProps) => {
 
     const supabase = useMemo(() => createClient(), [])
 
-    // Sync state when initialArtworks changes (after refresh)
-    useEffect(() => {
+    const [prevInitialArtworks, setPrevInitialArtworks] = useState(initialArtworks)
+    if (initialArtworks !== prevInitialArtworks) {
+        setPrevInitialArtworks(initialArtworks)
         setArtworks(initialArtworks)
-    }, [initialArtworks])
+    }
 
-    // Filter artworks
     const filteredArtworks = artworks.filter((artwork) => {
         if (statusFilter !== "all" && artwork.status !== statusFilter) {
             return false
@@ -87,7 +91,6 @@ const Artworks = ({ initialArtworks }: ArtworksProps) => {
         return true
     })
 
-    // Sort by sort_order then updated_at desc
     const sortedArtworks = [...filteredArtworks].sort((a, b) => {
         if (a.sortOrder !== b.sortOrder) {
             return a.sortOrder - b.sortOrder
@@ -95,7 +98,6 @@ const Artworks = ({ initialArtworks }: ArtworksProps) => {
         return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
     })
 
-    // Selected works in the order the list shows them, so bulk numbering follows it
     const selectedArtworks = sortedArtworks.filter((a) => selectedIds.has(a.id))
     const allShownSelected = sortedArtworks.length > 0 && sortedArtworks.every((a) => selectedIds.has(a.id))
 
@@ -191,12 +193,10 @@ const Artworks = ({ initialArtworks }: ArtworksProps) => {
     const getImageUrl = (path: string | null) => {
         if (!path) return null
 
-        // If path is already a full URL, return it as-is
         if (path.startsWith("http://") || path.startsWith("https://")) {
             return path
         }
 
-        // Otherwise, create public URL from storage path
         const { data } = supabase.storage.from("artworks").getPublicUrl(path)
         return data.publicUrl
     }
@@ -215,7 +215,6 @@ const Artworks = ({ initialArtworks }: ArtworksProps) => {
         <div className="flex flex-grow flex-col">
             <div className="@container/main flex flex-1 flex-col gap-2">
                 <div className="flex flex-col gap-4 py-4 md:gap-6 md:py-6">
-                    {/* Stats Cards */}
                     <div className="grid grid-cols-1 gap-4 px-4 sm:grid-cols-2 lg:px-6 @xl/main:grid-cols-4">
                         <Card>
                             <CardHeader>
@@ -251,7 +250,6 @@ const Artworks = ({ initialArtworks }: ArtworksProps) => {
                         </Card>
                     </div>
 
-                    {/* Artworks Table */}
                     <div className="px-4 lg:px-6">
                         <div className="flex items-center justify-between mb-4">
                             <div>
@@ -285,7 +283,6 @@ const Artworks = ({ initialArtworks }: ArtworksProps) => {
                             </div>
                         </div>
 
-                        {/* Filters */}
                         <div className="flex gap-4 mb-4">
                             <div className="flex flex-col gap-2 w-48">
                                 <label className="text-sm font-medium">Status</label>
@@ -485,6 +482,8 @@ const Artworks = ({ initialArtworks }: ArtworksProps) => {
             <ArtworkForm
                 artwork={editingArtwork}
                 open={isFormOpen}
+                series={series}
+                exhibitions={exhibitions}
                 onOpenChange={(open) => {
                     if (!open) {
                         handleFormClose()
@@ -495,6 +494,7 @@ const Artworks = ({ initialArtworks }: ArtworksProps) => {
             />
             <BulkActions
                 selected={selectedArtworks}
+                series={series}
                 onClear={() => setSelectedIds(new Set())}
                 onDone={() => {
                     setSelectedIds(new Set())

@@ -44,10 +44,8 @@ export class ErrorBoundary extends Component<Props, State> {
       errorInfo,
     })
 
-    // Call optional error handler
     this.props.onError?.(error, errorInfo)
 
-    // Log error for monitoring
     this.logError(error, errorInfo)
   }
 
@@ -90,12 +88,10 @@ export class ErrorBoundary extends Component<Props, State> {
 
   render() {
     if (this.state.hasError) {
-      // Use custom fallback if provided
       if (this.props.fallback) {
         return this.props.fallback
       }
 
-      // Default error UI
       return (
         <div className="min-h-screen flex items-center justify-center p-4 bg-background">
           <Card className="max-w-2xl w-full">
@@ -163,7 +159,6 @@ export class ErrorBoundary extends Component<Props, State> {
             </CardFooter>
           </Card>
 
-          {/* Error Report Dialog would be rendered here if needed */}
           {this.state.showReportDialog && (
             <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
               <Card className="max-w-2xl w-full">

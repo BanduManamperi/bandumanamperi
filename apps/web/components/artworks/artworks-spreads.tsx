@@ -9,14 +9,11 @@ import { Facts, TextLink, body, caption, display } from "@/components/sheet/type
 type Props = {
     latest: CatalogueEntry[];
     archive: CatalogueEntry[];
-    /** The work that opens the page, and the photograph to show it with. */
     intro?: { entry: CatalogueEntry; image: string | undefined };
 };
 
 const workPanelId = (e: CatalogueEntry) => `work-${e.label}`;
 
-// One work stands for the set. A latest work opens onto its spread; one from
-// the archive, onto its record.
 function IntroFigure({ entry, image }: { entry: CatalogueEntry; image: string | undefined }) {
     const label = `${entry.title}, cat. ${entry.label}`;
     const linkClass =
@@ -44,7 +41,6 @@ function IntroFigure({ entry, image }: { entry: CatalogueEntry; image: string | 
                 </Link>
             )}
             <figcaption className={`mt-2 ${caption}`}>
-                {/* "n.d." already ends the sentence; don't add a second period */}
                 Cat. {entry.label}, {entry.title}, {entry.date}
                 {entry.date.endsWith(".") ? "" : "."}
                 {entry.shelf === "archive" ? " From the archive." : ""}
@@ -58,7 +54,6 @@ export function ArtworksSpreads({ latest, archive, intro }: Props) {
 
     return (
         <SpreadRow>
-            {/* Intro */}
             <SpreadPanel id="panel-artworks" label="Artworks" index={1}>
                 <SpreadGrid>
                     <div className={leftPage}>
@@ -85,7 +80,6 @@ export function ArtworksSpreads({ latest, archive, intro }: Props) {
                 </SpreadGrid>
             </SpreadPanel>
 
-            {/* One spread per work */}
             {latest.map((e, i) => (
                 <WorkSpreadPanel
                     key={e.id}
@@ -96,7 +90,6 @@ export function ArtworksSpreads({ latest, archive, intro }: Props) {
                 />
             ))}
 
-            {/* Into the archive */}
             {archive.length > 0 && (
                 <SpreadPanel id="panel-artworks-archive" label="Archive" index={latest.length + 2}>
                     <SpreadGrid>

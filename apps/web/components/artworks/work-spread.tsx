@@ -4,7 +4,6 @@ import { displayDescription, relationLabel, type CatalogueEntry } from "@/lib/da
 import { SpreadGrid, SpreadPanel, leftPage, rightPage } from "@/components/sheet/spread";
 import { Facts, TextLink, body, caption, textLink, title } from "@/components/sheet/type";
 
-/** "Wings of Certainty, no. 2", linked to the series page when there is one. */
 export function SeriesValue({ entry }: { entry: CatalogueEntry }) {
     if (entry.seriesInfo) {
         const label = `${entry.seriesInfo.name}${entry.seriesInfo.number ? `, no. ${entry.seriesInfo.number}` : ""}`;
@@ -17,7 +16,6 @@ export function SeriesValue({ entry }: { entry: CatalogueEntry }) {
     return entry.series ? <>{entry.series}</> : null;
 }
 
-/** The facts every work shows, in the same order everywhere. */
 export function workFacts(entry: CatalogueEntry) {
     return [
         { label: "Date", value: entry.date },
@@ -28,10 +26,6 @@ export function workFacts(entry: CatalogueEntry) {
     ];
 }
 
-/**
- * One work as a spread: catalogue data on the left page, the work itself on the
- * right, uncropped and resting on its caption against the right margin.
- */
 export function WorkSpreadPanel({
     entry,
     panelId,

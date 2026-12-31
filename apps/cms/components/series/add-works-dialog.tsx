@@ -1,10 +1,9 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { useMemo, useState } from "react"
 import Image from "next/image"
 import { toast } from "sonner"
 import type { Artwork } from "@bandumanamperi/types"
-import { getArtworks } from "@/lib/actions/artworks"
 import { addArtworksToSeries } from "@/lib/actions/series"
 import {
   Dialog,
@@ -24,48 +23,29 @@ type AddWorksDialogProps = {
   onOpenChange: (open: boolean) => void
   seriesId: string
   seriesName: string
+  allArtworks: Artwork[]
   onAdded: () => void
 }
 
-// Pick existing works to move into a series. Works already in another series
-// are marked, since adding them moves them.
-export function AddWorksDialog({ open, onOpenChange, seriesId, seriesName, onAdded }: AddWorksDialogProps) {
-  const [artworks, setArtworks] = useState<Artwork[] | null>(null)
+export function AddWorksDialog({ open, onOpenChange, seriesId, seriesName, allArtworks, onAdded }: AddWorksDialogProps) {
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [query, setQuery] = useState("")
   const [numberThem, setNumberThem] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
 
-  // Start fresh each time the dialog opens...
   const [lastOpen, setLastOpen] = useState(false)
   if (open !== lastOpen) {
     setLastOpen(open)
     if (open) {
       setSelected(new Set())
       setQuery("")
-      setArtworks(null)
     }
   }
 
-  // ...and load the works that aren't already in this series
-  useEffect(() => {
-    if (!open) return
-    let cancelled = false
-    getArtworks({ includeDrafts: true })
-      .then((all) => !cancelled && setArtworks(all.filter((a) => a.seriesId !== seriesId)))
-      .catch(() => {
-        if (cancelled) return
-        setArtworks([])
-        toast.error("Couldn't load artworks")
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [open, seriesId])
+  const artworks = useMemo(() => allArtworks.filter((a) => a.seriesId !== seriesId), [allArtworks, seriesId])
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase()
-    if (!artworks) return []
     return q
       ? artworks.filter((a) => [a.title, a.series, a.year, a.sourceFilename].some((v) => v?.toLowerCase().includes(q)))
       : artworks
@@ -82,7 +62,6 @@ export function AddWorksDialog({ open, onOpenChange, seriesId, seriesName, onAdd
   const add = async () => {
     setIsSaving(true)
     try {
-      // Keep the order the works appear in, so numbering follows the list
       const ids = shown.filter((a) => selected.has(a.id)).map((a) => a.id)
       await addArtworksToSeries(seriesId, ids, { number: numberThem })
       toast.success(`${ids.length} ${ids.length === 1 ? "work" : "works"} added to ${seriesName}`)
@@ -106,9 +85,7 @@ export function AddWorksDialog({ open, onOpenChange, seriesId, seriesName, onAdd
         <Input placeholder="Search by title, year or file name" value={query} onChange={(e) => setQuery(e.target.value)} />
 
         <div className="min-h-0 max-h-[50vh] overflow-y-auto rounded-md border">
-          {artworks === null ? (
-            <p className="p-6 text-center text-sm text-muted-foreground">Loading artworks…</p>
-          ) : shown.length === 0 ? (
+          {shown.length === 0 ? (
             <p className="p-6 text-center text-sm text-muted-foreground">No artworks match.</p>
           ) : (
             <ul className="divide-y">

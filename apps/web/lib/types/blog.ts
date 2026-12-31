@@ -5,12 +5,12 @@ export interface BlogPost {
     excerpt: string
     content?: string
     author: string
-    date: string // ISO date string
+    date: string
     category: string
     tags?: string[]
     imageUrl: string
     imageAlt?: string
-    readTime?: string // e.g., "5 min read"
+    readTime?: string
     featured?: boolean
     published?: boolean
 }

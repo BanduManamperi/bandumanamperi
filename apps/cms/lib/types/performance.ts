@@ -1,7 +1,6 @@
 export type PerformanceStatus = "published" | "draft" | "archived"
 export type PerformanceType = "solo" | "group" | "collaboration" | "online" | "hybrid"
 
-// Database schema (snake_case)
 export interface PerformanceDB {
   id: string
   title: string
@@ -37,7 +36,6 @@ export interface PerformanceDB {
   updated_at: string
 }
 
-// Application type (camelCase)
 export interface Performance {
   id: string
   title: string
@@ -108,7 +106,6 @@ export interface PerformanceUpdate extends Partial<PerformanceInsert> {
   id: string
 }
 
-// Helper function to convert DB record to app format
 export function performanceDBToApp(db: PerformanceDB): Performance {
   return {
     id: db.id,
@@ -146,7 +143,6 @@ export function performanceDBToApp(db: PerformanceDB): Performance {
   }
 }
 
-// Helper function to convert app format to DB format
 export function performanceAppToDB(
   app: PerformanceInsert | PerformanceUpdate
 ): Record<string, unknown> {

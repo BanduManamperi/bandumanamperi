@@ -167,7 +167,6 @@ async function uploadPageFiles(
   let jsonFileUrl: string | null = null
 
   try {
-    // Generate markdown file
     const markdownContent = `---
 title: ${pageData.title}
 slug: ${slug}
@@ -183,7 +182,6 @@ isHomepage: ${pageData.isHomepage || false}
 ${contentType === "markdown" ? content : `# ${pageData.title}\n\n${content}`}
 `
 
-    // Upload markdown file
     const mdFilePath = `${slug}.md`
     const { error: mdError } = await supabase.storage
       .from("pages")
@@ -203,7 +201,6 @@ ${contentType === "markdown" ? content : `# ${pageData.title}\n\n${content}`}
       .getPublicUrl(mdFilePath)
     markdownFileUrl = publicUrl
 
-    // Generate JSON file
     const jsonData = {
       id: pageData.id || "",
       title: pageData.title,
@@ -222,7 +219,6 @@ ${contentType === "markdown" ? content : `# ${pageData.title}\n\n${content}`}
       isHomepage: pageData.isHomepage || false,
     }
 
-    // Upload JSON file
     const jsonFilePath = `${slug}.json`
     const { error: jsonError } = await supabase.storage
       .from("pages")
@@ -257,10 +253,8 @@ ${contentType === "markdown" ? content : `# ${pageData.title}\n\n${content}`}
 
 export async function createPage(page: PageInsert): Promise<Page> {
   try {
-    // Verify authentication
     const user = await requireAuth()
     
-    // Validate required fields
     if (!page.title || !page.title.trim()) {
       throw new AppError(
         ErrorType.REQUIRED_FIELD,
@@ -281,7 +275,6 @@ export async function createPage(page: PageInsert): Promise<Page> {
 
     const slug = page.slug || slugify(page.title)
 
-    // Validate slug format
     const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
     if (!slugPattern.test(slug)) {
       throw new AppError(
@@ -291,7 +284,6 @@ export async function createPage(page: PageInsert): Promise<Page> {
       )
     }
 
-    // Check for duplicate slug
     const { data: existingPage } = await supabase
       .from("pages")
       .select("id")
@@ -307,7 +299,6 @@ export async function createPage(page: PageInsert): Promise<Page> {
       )
     }
 
-    // If this is set as homepage, unset other homepages
     if (page.isHomepage) {
       const { error: updateError } = await supabase
         .from("pages")
@@ -320,7 +311,6 @@ export async function createPage(page: PageInsert): Promise<Page> {
       }
     }
 
-    // Upload files to storage
     const { markdownFileUrl, jsonFileUrl } = await uploadPageFiles(
       supabase,
       slug,
@@ -366,7 +356,6 @@ export async function createPage(page: PageInsert): Promise<Page> {
       .single()
 
     if (error) {
-      // Check for duplicate slug error
       if (error.code === "23505" && error.message?.includes("slug")) {
         throw new AppError(
           ErrorType.DUPLICATE_ENTRY,
@@ -396,10 +385,8 @@ export async function createPage(page: PageInsert): Promise<Page> {
 
 export async function updatePage(page: PageUpdate): Promise<Page> {
   try {
-    // Verify authentication
     const user = await requireAuth()
     
-    // Validate page ID
     if (!page.id) {
       throw new AppError(
         ErrorType.REQUIRED_FIELD,
@@ -410,7 +397,6 @@ export async function updatePage(page: PageUpdate): Promise<Page> {
 
     const supabase = await createClient()
 
-    // Get existing page data to merge with updates
     const { data: existingPage, error: fetchError } = await supabase
       .from("pages")
       .select("*")
@@ -426,7 +412,6 @@ export async function updatePage(page: PageUpdate): Promise<Page> {
       )
     }
 
-    // Validate slug if provided
     if (page.slug) {
       const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
       if (!slugPattern.test(page.slug)) {
@@ -438,7 +423,6 @@ export async function updatePage(page: PageUpdate): Promise<Page> {
       }
     }
 
-    // If this is set as homepage, unset other homepages
     if (page.isHomepage) {
       const { error: updateError } = await supabase
         .from("pages")
@@ -490,7 +474,6 @@ export async function updatePage(page: PageUpdate): Promise<Page> {
   if (page.sortOrder !== undefined) updateData.sort_order = page.sortOrder
   if (page.isHomepage !== undefined) updateData.is_homepage = page.isHomepage
 
-  // Merge existing data with updates for file generation
   const mergedData = {
     id: page.id,
     title: page.title ?? existingPage.title,
@@ -509,7 +492,6 @@ export async function updatePage(page: PageUpdate): Promise<Page> {
     isHomepage: page.isHomepage ?? existingPage.is_homepage,
   }
 
-  // Upload updated files to storage
   const { markdownFileUrl, jsonFileUrl } = await uploadPageFiles(
     supabase,
     mergedData.slug,
@@ -530,7 +512,6 @@ export async function updatePage(page: PageUpdate): Promise<Page> {
       .single()
 
     if (error) {
-      // Check for duplicate slug error
       if (error.code === "23505" && error.message?.includes("slug")) {
         throw new AppError(
           ErrorType.DUPLICATE_ENTRY,
@@ -560,10 +541,8 @@ export async function updatePage(page: PageUpdate): Promise<Page> {
 
 export async function deletePage(id: string): Promise<void> {
   try {
-    // Verify authentication
     const user = await requireAuth()
     
-    // Validate page ID
     if (!id || !id.trim()) {
       throw new AppError(
         ErrorType.REQUIRED_FIELD,
@@ -574,7 +553,6 @@ export async function deletePage(id: string): Promise<void> {
 
     const supabase = await createClient()
 
-    // Check if page exists and get its data
     const { data: existingPage, error: fetchError } = await supabase
       .from("pages")
       .select("id, title, slug")
@@ -590,7 +568,6 @@ export async function deletePage(id: string): Promise<void> {
       )
     }
 
-    // Check if there are child pages
     const { data: childPages, error: childError } = await supabase
       .from("pages")
       .select("id")
@@ -609,7 +586,6 @@ export async function deletePage(id: string): Promise<void> {
       )
     }
 
-    // Delete page files from storage
     const slug = existingPage.slug
     if (slug) {
       const filesToDelete = [`${slug}.md`, `${slug}.json`]
@@ -618,7 +594,6 @@ export async function deletePage(id: string): Promise<void> {
         .remove(filesToDelete)
 
       if (storageError) {
-        // Log but don't fail - storage cleanup is not critical
         logError(storageError, { operation: "deletePage:storageCleanup", additionalInfo: { files: filesToDelete } })
       }
     }
@@ -630,7 +605,6 @@ export async function deletePage(id: string): Promise<void> {
       .eq("user_id", user.id)
 
     if (error) {
-      // Check for foreign key constraint violations
       if (error.code === "23503") {
         throw new AppError(
           ErrorType.CONSTRAINT_VIOLATION,

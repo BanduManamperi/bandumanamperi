@@ -1,6 +1,5 @@
 export type MediaFileType = "image" | "video" | "document" | "audio" | "other"
 
-// Database schema (snake_case)
 export interface MediaDB {
   id: string
   user_id: string
@@ -18,7 +17,6 @@ export interface MediaDB {
   updated_at: string
 }
 
-// Application type (camelCase)
 export interface MediaItem {
   id: string
   userId: string
@@ -36,7 +34,6 @@ export interface MediaItem {
   updatedAt: string
 }
 
-// Alias for backward compatibility
 export type Media = MediaItem
 
 export interface MediaInsert {

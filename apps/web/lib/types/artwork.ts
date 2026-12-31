@@ -3,18 +3,17 @@ export interface Artwork {
     title: string
     year?: number | string
     medium?: string
-    size?: string // Legacy field - can be derived from width, height, depth, unit
+    size?: string
     width?: number | null
     height?: number | null
     depth?: number | null
-    unit?: string | null // Unit of measurement (cm, m, in, ft, etc.)
+    unit?: string | null
     category?: 'painting' | 'sculpture' | 'performance' | 'other'
     description?: string
     imageUrl: string
     imageAlt?: string
     slug?: string
     featured?: boolean
-    // Additional fields
     status?: 'published' | 'draft' | 'archived'
     tags?: string[]
     series?: string

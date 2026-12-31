@@ -32,7 +32,6 @@ const Dashboard = ({ artworksCount, analytics }: DashboardProps) => {
         <div className="flex flex-grow flex-col">
             <div className="@container/main flex flex-1 flex-col gap-2">
                 <div className="flex flex-col gap-6 py-6 md:gap-8">
-                    {/* Header */}
                     <div className="px-4 lg:px-6">
                         <h1 className="text-3xl font-bold tracking-tight">Dashboard</h1>
                         <p className="text-muted-foreground mt-1">
@@ -40,7 +39,6 @@ const Dashboard = ({ artworksCount, analytics }: DashboardProps) => {
                         </p>
                     </div>
 
-                    {/* Key Metrics */}
                     <div className="grid grid-cols-1 gap-4 px-4 sm:grid-cols-2 lg:grid-cols-4 lg:px-6">
                         <Card>
                             <CardHeader className="pb-2">
@@ -103,7 +101,6 @@ const Dashboard = ({ artworksCount, analytics }: DashboardProps) => {
                         </Card>
                     </div>
 
-                    {/* Quick Actions */}
                     <div className="px-4 lg:px-6">
                         <h2 className="text-lg font-semibold mb-4">Quick Actions</h2>
                         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -165,9 +162,7 @@ const Dashboard = ({ artworksCount, analytics }: DashboardProps) => {
                         </div>
                     </div>
 
-                    {/* Recent Activity & Top Events */}
                     <div className="grid grid-cols-1 gap-6 px-4 lg:grid-cols-2 lg:px-6">
-                        {/* Portfolio Overview */}
                         <Card>
                             <CardHeader>
                                 <CardTitle>Portfolio Overview</CardTitle>
@@ -228,7 +223,6 @@ const Dashboard = ({ artworksCount, analytics }: DashboardProps) => {
                             </CardContent>
                         </Card>
 
-                        {/* Top Events from PostHog */}
                         <Card>
                             <CardHeader>
                                 <div className="flex items-center justify-between">

@@ -3,7 +3,6 @@ import { Resend } from "resend";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
-// Incoming contact form messages are sent to this address
 const CONTACT_EMAIL = process.env.CONTACT_EMAIL ?? "bandumanamperi@yahoo.com";
 const RESEND_FROM_EMAIL = process.env.RESEND_FROM_EMAIL;
 

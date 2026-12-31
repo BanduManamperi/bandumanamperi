@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState } from "react"
 import {
   IconDotsVertical,
   IconEdit,
@@ -49,11 +49,12 @@ export function Performances({ initialPerformances }: PerformancesProps) {
   const [selectedType, setSelectedType] = useState<string | null>(null)
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null)
 
-  useEffect(() => {
+  const [prevInitialPerformances, setPrevInitialPerformances] = useState(initialPerformances)
+  if (initialPerformances !== prevInitialPerformances) {
+    setPrevInitialPerformances(initialPerformances)
     setPerformances(initialPerformances)
-  }, [initialPerformances])
+  }
 
-  // Get unique types and categories
   const types = Array.from(
     new Set(performances.map((p) => p.type).filter(Boolean))
   )
@@ -61,7 +62,6 @@ export function Performances({ initialPerformances }: PerformancesProps) {
     new Set(performances.map((p) => p.category).filter(Boolean))
   ) as string[]
 
-  // Filter performances
   let filteredPerformances = performances
   if (selectedType) {
     filteredPerformances = filteredPerformances.filter((p) => p.type === selectedType)
@@ -154,7 +154,6 @@ export function Performances({ initialPerformances }: PerformancesProps) {
         </div>
       </div>
 
-      {/* Stats */}
       <div className="grid gap-4 md:grid-cols-4 px-4 lg:px-6">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -190,7 +189,6 @@ export function Performances({ initialPerformances }: PerformancesProps) {
         </Card>
       </div>
 
-      {/* Filters */}
       <div className="space-y-2 px-4 lg:px-6">
         {types.length > 0 && (
           <div className="flex gap-2 flex-wrap">
@@ -241,7 +239,6 @@ export function Performances({ initialPerformances }: PerformancesProps) {
         )}
       </div>
 
-      {/* Performance Cards */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 px-4 pb-6 lg:px-6">
         {filteredPerformances.map((performance) => {
           const coverUrl = getCoverImageUrl(performance.coverImage)

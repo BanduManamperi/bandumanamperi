@@ -15,12 +15,8 @@ import {
     statusDotClass,
 } from "@/components/exhibitions/exhibition-spread";
 
-// How many of the other shows the list has room for before "All exhibitions".
 const LIST_LIMIT = 5;
 
-// The home page's exhibitions spread: the latest show as a promo at the foot of
-// the left page with its cover across the right, the rest listed beneath it.
-// `exhibitions` arrives sorted for display, so the first is the latest.
 export function ExhibitionsSection({ exhibitions, index }: { exhibitions: Exhibition[]; index: number }) {
     const [latest, ...others] = exhibitions;
     if (!latest) return null;

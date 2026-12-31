@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useMemo } from "react"
+import { useState, useMemo } from "react"
 import {
     IconDotsVertical,
     IconEdit,
@@ -45,9 +45,10 @@ import {
 
 interface ExhibitionsProps {
     initialExhibitions: Exhibition[]
+    allArtworks: Artwork[]
 }
 
-const Exhibitions = ({ initialExhibitions }: ExhibitionsProps) => {
+const Exhibitions = ({ initialExhibitions, allArtworks }: ExhibitionsProps) => {
     const router = useRouter()
     const [exhibitions, setExhibitions] = useState<Exhibition[]>(initialExhibitions)
     const [isPreviewOpen, setIsPreviewOpen] = useState(false)
@@ -59,12 +60,12 @@ const Exhibitions = ({ initialExhibitions }: ExhibitionsProps) => {
 
     const supabase = useMemo(() => createClient(), [])
 
-    // Sync state when initialExhibitions changes
-    useEffect(() => {
+    const [prevInitialExhibitions, setPrevInitialExhibitions] = useState(initialExhibitions)
+    if (initialExhibitions !== prevInitialExhibitions) {
+        setPrevInitialExhibitions(initialExhibitions)
         setExhibitions(initialExhibitions)
-    }, [initialExhibitions])
+    }
 
-    // Filter exhibitions by search query
     const filteredExhibitions = useMemo(() => {
         if (!searchQuery.trim()) {
             return exhibitions
@@ -198,19 +199,14 @@ const Exhibitions = ({ initialExhibitions }: ExhibitionsProps) => {
     const getImageUrl = (path: string | null) => {
         if (!path) return null
 
-        // If path is already a full URL, return it as-is
         if (path.startsWith("http://") || path.startsWith("https://")) {
             return path
         }
 
-        // Determine bucket based on path (for backward compatibility)
-        // New exhibition images don't have folder prefix
-        // Old exhibition images have "exhibitions/" prefix
         const isExhibitionImage = !path.includes("/") || path.startsWith("exhibitions/")
         const bucket = isExhibitionImage ? "exhibitions" : "artworks"
-        const filePath = path.replace("exhibitions/", "") // Remove old prefix if exists
+        const filePath = path.replace("exhibitions/", "")
 
-        // Otherwise, create public URL from storage path
         const { data } = supabase.storage.from(bucket).getPublicUrl(filePath)
         return data.publicUrl
     }
@@ -240,7 +236,6 @@ const Exhibitions = ({ initialExhibitions }: ExhibitionsProps) => {
         <div className="flex flex-grow flex-col">
             <div className="@container/main flex flex-1 flex-col gap-2">
                 <div className="flex flex-col gap-4 py-4 md:gap-6 md:py-6">
-                    {/* Stats Cards */}
                     <div className="grid grid-cols-1 gap-4 px-4 sm:grid-cols-2 lg:px-6 @xl/main:grid-cols-4">
                         <Card>
                             <CardHeader>
@@ -276,7 +271,6 @@ const Exhibitions = ({ initialExhibitions }: ExhibitionsProps) => {
                         </Card>
                     </div>
 
-                    {/* Exhibitions List */}
                     <div className="px-4 lg:px-6">
                         <div className="flex items-center justify-between mb-4">
                             <div>
@@ -313,7 +307,6 @@ const Exhibitions = ({ initialExhibitions }: ExhibitionsProps) => {
                             </div>
                         </div>
 
-                        {/* Search */}
                         <div className="mb-4">
                             <Input
                                 placeholder="Search exhibitions or artworks..."
@@ -569,6 +562,7 @@ const Exhibitions = ({ initialExhibitions }: ExhibitionsProps) => {
             />
             <AddExhibition
                 open={isAddExhibitionOpen}
+                artworks={allArtworks}
                 onOpenChange={(open) => {
                     setIsAddExhibitionOpen(open)
                     if (!open) {
@@ -584,6 +578,7 @@ const Exhibitions = ({ initialExhibitions }: ExhibitionsProps) => {
                     }
                 }}
                 exhibition={editingExhibition}
+                artworks={allArtworks}
             />
         </div>
     )

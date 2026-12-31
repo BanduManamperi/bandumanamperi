@@ -1,8 +1,8 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { IconPlus } from "@tabler/icons-react"
-import { getNextSeriesNumber, listSeries, type SeriesSummary } from "@/lib/actions/series"
+import { getNextSeriesNumber, type SeriesSummary } from "@/lib/actions/series"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -13,21 +13,11 @@ const NONE = "none"
 
 export type SeriesPick = { seriesId: string | null; seriesNumber: number | null }
 
-// Choose the series a work belongs to (or none), and optionally its number in
-// it. Picking a series suggests the next free number.
-export function SeriesPicker({ value, onChange, disabled }: { value: SeriesPick; onChange: (value: SeriesPick) => void; disabled?: boolean }) {
-  const [series, setSeries] = useState<Pick<SeriesSummary, "id" | "name" | "description">[] | null>(null)
-  const [isCreating, setIsCreating] = useState(false)
+export type SeriesOption = Pick<SeriesSummary, "id" | "name" | "description">
 
-  useEffect(() => {
-    let cancelled = false
-    listSeries()
-      .then((list) => !cancelled && setSeries(list))
-      .catch(() => !cancelled && setSeries([]))
-    return () => {
-      cancelled = true
-    }
-  }, [])
+export function SeriesPicker({ initialSeries, value, onChange, disabled }: { initialSeries: SeriesOption[]; value: SeriesPick; onChange: (value: SeriesPick) => void; disabled?: boolean }) {
+  const [series, setSeries] = useState(initialSeries)
+  const [isCreating, setIsCreating] = useState(false)
 
   const choose = async (id: string) => {
     if (id === NONE) {
@@ -39,19 +29,19 @@ export function SeriesPicker({ value, onChange, disabled }: { value: SeriesPick;
     if (next) onChange({ seriesId: id, seriesNumber: next })
   }
 
-  const selected = series?.find((s) => s.id === value.seriesId)
+  const selected = series.find((s) => s.id === value.seriesId)
 
   return (
     <div className="space-y-2">
       <Label>Series</Label>
       <div className="flex gap-2">
-        <Select value={value.seriesId ?? NONE} onValueChange={choose} disabled={disabled || series === null}>
+        <Select value={value.seriesId ?? NONE} onValueChange={choose} disabled={disabled}>
           <SelectTrigger className="flex-1">
-            <SelectValue placeholder={series === null ? "Loading series…" : undefined} />
+            <SelectValue />
           </SelectTrigger>
           <SelectContent>
             <SelectItem value={NONE}>Not in a series</SelectItem>
-            {(series ?? []).map((s) => (
+            {series.map((s) => (
               <SelectItem key={s.id} value={s.id}>
                 {s.name}
               </SelectItem>
@@ -88,7 +78,7 @@ export function SeriesPicker({ value, onChange, disabled }: { value: SeriesPick;
         open={isCreating}
         onOpenChange={setIsCreating}
         onSaved={(created) => {
-          setSeries((list) => [...(list ?? []), created])
+          setSeries((list) => [...list, created])
           onChange({ seriesId: created.id, seriesNumber: 1 })
         }}
       />

@@ -9,7 +9,6 @@ import { STUDIO_HOST, STUDIO_MAPS, STUDIO_URL } from "@/lib/studio";
 import { Spread, belowStandfirst, footStandfirst, rightPageBleed } from "@/components/sheet/spread";
 
 interface ContactSectionProps {
-    /** Spread position, so page numbers stay sequential when Events is hidden. */
     index: number;
     headingLevel?: "h1" | "h2";
     nowShowing?: {
@@ -81,7 +80,6 @@ const ContactSection = ({ index, headingLevel = "h2", nowShowing }: ContactSecti
             <div id="contact" className="h-full">
                 <div className="grid min-h-full grid-cols-1 gap-y-10 py-6 lg:grid-cols-12 lg:gap-x-[clamp(1.5rem,3vw,3.5rem)] lg:py-8">
 
-                    {/* Left page: how to reach him */}
                     <div className="flex min-w-0 flex-col lg:col-span-5 lg:h-full lg:overflow-y-auto xl:col-span-4">
                         <Heading
                             className="font-display text-[clamp(3rem,4.8vw,6rem)] font-light leading-[0.95] tracking-[-0.02em] text-foreground"
@@ -129,7 +127,6 @@ const ContactSection = ({ index, headingLevel = "h2", nowShowing }: ContactSecti
                         </dl>
                     </div>
 
-                    {/* Right page: the message form, or a performance still while the form is off */}
                     {CONTACT_FORM_ENABLED ? (
                         <div className="flex min-w-0 flex-col justify-end lg:col-span-7 lg:h-full xl:col-span-8">
                             <form onSubmit={handleSubmit} className="grid max-w-[44rem] grid-cols-1 gap-x-8 gap-y-6 sm:grid-cols-2">

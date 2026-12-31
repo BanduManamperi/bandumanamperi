@@ -27,14 +27,12 @@ function revalidateSeries() {
   revalidatePath("/api/artworks")
 }
 
-/** Titles and names compare ignoring case and extra spaces: "Wings  of certainty" = "Wings of Certainty" */
 function normalise(value: string): string {
   return value.trim().replace(/\s+/g, " ").toLowerCase()
 }
 
 export type SeriesSummary = Series & {
   workCount: number
-  /** Up to four thumbnails, for the series card */
   previews: string[]
 }
 
@@ -47,12 +45,10 @@ export type SeriesWork = {
   seriesNumber: number | null
 }
 
-/** A work's main image. Older works saved from the form kept their images only in media. */
 function mainImage(work: { thumbnail_path: string | null; media: string[] | null }): string | null {
   return work.thumbnail_path || work.media?.[0] || null
 }
 
-/** Every series with its number of works, newest first within sort order. Empty series included. */
 export async function listSeries(): Promise<SeriesSummary[]> {
   await requireAuth()
   const supabase = await createClient()
@@ -78,7 +74,6 @@ export async function listSeries(): Promise<SeriesSummary[]> {
   })
 }
 
-/** One series and its works, in series order (numbered works first). */
 export async function getSeries(id: string): Promise<{ series: Series; works: SeriesWork[] } | null> {
   await requireAuth()
   const supabase = await createClient()
@@ -111,7 +106,6 @@ export async function getSeries(id: string): Promise<{ series: Series; works: Se
   }
 }
 
-/** Create a series, empty or not. Names are unique ignoring case. */
 export async function createSeries(input: SeriesInsert): Promise<Series> {
   try {
     await requireAuth()
@@ -158,7 +152,6 @@ export async function createSeries(input: SeriesInsert): Promise<Series> {
   }
 }
 
-/** Edit a series. Renaming updates the series label on its works (done in the database). */
 export async function updateSeries(input: SeriesUpdate): Promise<Series> {
   try {
     await requireAuth()
@@ -195,12 +188,10 @@ export async function updateSeries(input: SeriesUpdate): Promise<Series> {
   }
 }
 
-/** Delete a series. Its works are kept and simply leave the series. */
 export async function deleteSeries(id: string): Promise<void> {
   try {
     await requireAuth()
     const supabase = await createClient()
-    // Clear numbers first; the database clears the link itself when the series goes
     await supabase.from("artworks").update({ series_number: null }).eq("series_id", id)
     const { error } = await supabase.from("series").delete().eq("id", id)
     if (error) {
@@ -216,7 +207,6 @@ export async function deleteSeries(id: string): Promise<void> {
   }
 }
 
-/** Put existing works into a series, numbered after the works already in it when `number` is set. */
 export async function addArtworksToSeries(seriesId: string, artworkIds: string[], options: { number?: boolean } = {}): Promise<void> {
   try {
     await requireAuth()
@@ -243,7 +233,6 @@ export async function addArtworksToSeries(seriesId: string, artworkIds: string[]
   }
 }
 
-/** Take works out of whatever series they are in. The works themselves are kept. */
 export async function removeArtworksFromSeries(artworkIds: string[]): Promise<void> {
   await requireAuth()
   if (artworkIds.length === 0) return
@@ -257,7 +246,6 @@ export async function removeArtworksFromSeries(artworkIds: string[]): Promise<vo
   revalidateSeries()
 }
 
-/** The number the next work added to a series would get. */
 export async function getNextSeriesNumber(seriesId: string): Promise<number> {
   const supabase = await createClient()
   const { data } = await supabase
@@ -269,12 +257,7 @@ export async function getNextSeriesNumber(seriesId: string): Promise<number> {
   return (data?.[0]?.series_number ?? 0) + 1
 }
 
-// ---------------------------------------------------------------------------
-// Duplicate titles
-// ---------------------------------------------------------------------------
-
 export type TitleMatch = {
-  /** The original work the matches hang off (a match that is itself an edition points here) */
   original: {
     id: string
     title: string
@@ -284,26 +267,18 @@ export type TitleMatch = {
     seriesId: string | null
     seriesName: string | null
   }
-  /** How many works already share the title, including the original */
   count: number
   nextEditionNumber: number
   nextVersionNumber: number
-  /** Next number in the original's series, or 2 if the two would start a new series */
   nextSeriesNumber: number
 }
 
-/**
- * Works whose title matches, grouped under their originals, with the numbers
- * the duplicate-title prompt should offer. Empty when the title is new.
- */
 export async function findTitleMatches(title: string, excludeId?: string): Promise<TitleMatch[]> {
   await requireAuth()
   const wanted = normalise(title)
-  // Untitled works share a title by definition; they're never a duplicate
   if (!wanted || wanted === "untitled") return []
 
   const supabase = await createClient()
-  // Narrow on the first word in the database, then compare exactly here
   const firstWord = wanted.split(" ")[0].replace(/[%_]/g, "")
   const { data } = await supabase
     .from("artworks")
@@ -324,7 +299,6 @@ export async function findTitleMatches(title: string, excludeId?: string): Promi
   const results: TitleMatch[] = []
   for (const [rootId, members] of groups) {
     const root = byId.get(rootId)!
-    // Every work hanging off this original, matched or not, for numbering
     const { data: children } = await supabase
       .from("artworks")
       .select("relation_type, relation_number")
@@ -343,7 +317,6 @@ export async function findTitleMatches(title: string, excludeId?: string): Promi
         seriesName: root.series,
       },
       count: members.length + (members.some((m) => m.id === rootId) ? 0 : 1),
-      // The original counts as no. 1 of its editions and versions
       nextEditionNumber: highest("edition") + 1,
       nextVersionNumber: highest("version") + 1,
       nextSeriesNumber: root.series_id ? await getNextSeriesNumber(root.series_id) : 2,
@@ -352,10 +325,6 @@ export async function findTitleMatches(title: string, excludeId?: string): Promi
   return results
 }
 
-/**
- * What the user decided a same-titled work is. "original" is an existing work;
- * the bulk upload resolves works it created earlier in the same batch to ids first.
- */
 export type TitleDecision =
   | { kind: "separate" }
   | { kind: "edition"; originalId: string; number: number; editionSize?: number | null }
@@ -370,11 +339,6 @@ export type RelationFields = {
   relationNumber?: number | null
 }
 
-/**
- * Turn a duplicate-title decision into the fields to save on the new work,
- * making any changes it implies on the original first: recording the edition
- * size, or putting the original into a series (named after it) as no. 1.
- */
 export async function resolveTitleDecision(decision: TitleDecision): Promise<RelationFields> {
   await requireAuth()
   if (decision.kind === "separate") return {}
@@ -397,11 +361,9 @@ export async function resolveTitleDecision(decision: TitleDecision): Promise<Rel
     return { parentArtworkId: original.id, relationType: decision.kind, relationNumber: decision.number }
   }
 
-  // Series: join the original's series, or start one from the title with the original as no. 1
   let seriesId = original.series_id as string | null
   if (!seriesId) {
     const name = (original.title ?? "").trim()
-    // Case-insensitive exact match (escape the LIKE wildcards a title might contain)
     const { data: existing } = await supabase
       .from("series")
       .select("id")

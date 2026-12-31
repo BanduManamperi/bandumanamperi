@@ -1,10 +1,6 @@
 import { BlogPost } from '@/lib/types/blog'
 import { PLACEHOLDERS } from '@/lib/utils/image-placeholders'
 
-/**
- * Sample blog posts data
- * TODO: Replace this with database queries when implementing backend
- */
 export const sampleBlogPosts: BlogPost[] = [
     {
         id: '1',
@@ -98,39 +94,23 @@ export const sampleBlogPosts: BlogPost[] = [
     },
 ]
 
-/**
- * Get all published blog posts
- */
 export async function getAllBlogPosts(): Promise<BlogPost[]> {
-    // TODO: Replace with database query
     return sampleBlogPosts.filter(post => post.published).sort((a, b) => 
         new Date(b.date).getTime() - new Date(a.date).getTime()
     )
 }
 
-/**
- * Get featured blog posts
- */
 export async function getFeaturedBlogPosts(): Promise<BlogPost[]> {
-    // TODO: Replace with database query
     return sampleBlogPosts
         .filter(post => post.published && post.featured)
         .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
 }
 
-/**
- * Get blog post by slug
- */
 export async function getBlogPostBySlug(slug: string): Promise<BlogPost | null> {
-    // TODO: Replace with database query
     return sampleBlogPosts.find(post => post.slug === slug && post.published) || null
 }
 
-/**
- * Get blog posts by category
- */
 export async function getBlogPostsByCategory(category: string): Promise<BlogPost[]> {
-    // TODO: Replace with database query
     return sampleBlogPosts
         .filter(post => post.published && post.category === category)
         .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())

@@ -3,7 +3,6 @@ import { verifyApiAuth } from "@/lib/auth/verify-auth"
 
 export async function POST(request: NextRequest) {
     try {
-        // Verify authentication
         const { user, error: authError } = await verifyApiAuth(request)
         if (authError || !user) {
             return NextResponse.json(
@@ -22,7 +21,6 @@ export async function POST(request: NextRequest) {
             )
         }
 
-        // Check if OpenAI API key is configured
         const apiKey = process.env.OPENAI_API_KEY
         if (!apiKey) {
             return NextResponse.json(
@@ -31,13 +29,11 @@ export async function POST(request: NextRequest) {
             )
         }
 
-        // Convert file to base64
         const arrayBuffer = await file.arrayBuffer()
         const buffer = Buffer.from(arrayBuffer)
         const base64Image = buffer.toString("base64")
         const mimeType = file.type
 
-        // Call OpenAI Vision API
         const response = await fetch("https://api.openai.com/v1/chat/completions", {
             method: "POST",
             headers: {
@@ -101,16 +97,13 @@ Focus on:
             )
         }
 
-        // Parse JSON response (handle if wrapped in markdown code blocks)
         let parsedData
         try {
-            // Try to extract JSON from markdown code blocks if present
             const jsonMatch = content.match(/```(?:json)?\s*(\{[\s\S]*\})\s*```/) || content.match(/(\{[\s\S]*\})/)
             const jsonString = jsonMatch ? jsonMatch[1] : content
             parsedData = JSON.parse(jsonString)
         } catch {
             console.error("Failed to parse AI response:", content)
-            // Fallback: try to extract fields manually
             parsedData = {
                 title: extractField(content, "title") || "Untitled Photo",
                 description: extractField(content, "description") || "",
@@ -121,7 +114,6 @@ Focus on:
             }
         }
 
-        // Validate and normalize category
         const validCategories = [
             "architecture",
             "nature",
@@ -148,14 +140,12 @@ Focus on:
     }
 }
 
-// Helper function to extract field from text
 function extractField(text: string, field: string): string | null {
     const regex = new RegExp(`"${field}"\\s*:\\s*"([^"]+)"`, "i")
     const match = text.match(regex)
     return match ? match[1] : null
 }
 
-// Helper function to extract array from text
 function extractArray(text: string, field: string): string[] {
     const regex = new RegExp(`"${field}"\\s*:\\s*\\[([^\\]]+)\\]`, "i")
     const match = text.match(regex)

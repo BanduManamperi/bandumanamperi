@@ -1,9 +1,11 @@
 "use client"
 
-import { useState, useEffect, useMemo } from "react"
+import { useState, useMemo } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { createClient } from "@/lib/supabase/client"
+import { uploadFile } from "@/lib/storage/upload-file"
+import { AppError } from "@/lib/utils/error-handler"
 import {
     Drawer,
     DrawerContent,
@@ -20,7 +22,6 @@ import { IconPlus, IconSearch, IconCheck, IconCalendar, IconUpload, IconX } from
 import type { Artwork, ExhibitionType } from "@/lib/types/artwork"
 import { addExhibitionToArtworks } from "@/lib/actions/exhibitions"
 import { buildExhibitionSchedulePayload } from "@bandumanamperi/types"
-import { getArtworks } from "@/lib/actions/artworks"
 import { cn } from "@/lib/utils"
 import Image from "next/image"
 import { IconPalette } from "@tabler/icons-react"
@@ -30,13 +31,13 @@ import { Checkbox } from "@/components/ui/checkbox"
 interface AddExhibitionProps {
     open: boolean
     onOpenChange: (open: boolean) => void
+    artworks: Artwork[]
 }
 
-export function AddExhibition({ open, onOpenChange }: AddExhibitionProps) {
+export function AddExhibition({ open, onOpenChange, artworks }: AddExhibitionProps) {
     const router = useRouter()
     const supabase = useMemo(() => createClient(), [])
 
-    const [artworks, setArtworks] = useState<Artwork[]>([])
     const [selectedArtworkIds, setSelectedArtworkIds] = useState<Set<string>>(new Set())
     const [exhibitionName, setExhibitionName] = useState("")
     const [exhibitionVenue, setExhibitionVenue] = useState("")
@@ -55,39 +56,18 @@ export function AddExhibition({ open, onOpenChange }: AddExhibitionProps) {
     const [exhibitionImagePreviews, setExhibitionImagePreviews] = useState<string[]>([])
     const [isUploadingImage, setIsUploadingImage] = useState(false)
     const [searchQuery, setSearchQuery] = useState("")
-    const [isLoading, setIsLoading] = useState(false)
     const [isSaving, setIsSaving] = useState(false)
-
-    // Fetch artworks when drawer opens
-    useEffect(() => {
-        if (open) {
-            setIsLoading(true)
-            getArtworks({ includeDrafts: true })
-                .then(setArtworks)
-                .catch((error) => {
-                    console.error("Failed to fetch artworks:", error)
-                    toast.error("Failed to load artworks")
-                })
-                .finally(() => {
-                    setIsLoading(false)
-                })
-        }
-    }, [open])
 
     const getImageUrl = (path: string | null) => {
         if (!path) return null
 
-        // If path is already a full URL, return it as-is
         if (path.startsWith("http://") || path.startsWith("https://")) {
             return path
         }
 
-        // Determine bucket based on path (for backward compatibility)
-        // New exhibition images don't have folder prefix
-        // Old exhibition images have "exhibitions/" prefix
         const isExhibitionImage = !path.includes("/") || path.startsWith("exhibitions/")
         const bucket = isExhibitionImage ? "exhibitions" : "artworks"
-        const filePath = path.replace("exhibitions/", "") // Remove old prefix if exists
+        const filePath = path.replace("exhibitions/", "")
 
         const { data } = supabase.storage.from(bucket).getPublicUrl(filePath)
         return data.publicUrl
@@ -140,22 +120,14 @@ export function AddExhibition({ open, onOpenChange }: AddExhibitionProps) {
 
         setIsUploadingImage(true)
         try {
-            const fileExt = coverImage.name.split(".").pop()
-            const fileName = `cover-${Date.now()}.${fileExt}`
-            const filePath = fileName
-
-            const { error: uploadError } = await supabase.storage
-                .from("exhibitions")
-                .upload(filePath, coverImage)
-
-            if (uploadError) {
-                throw uploadError
-            }
-
-            return filePath
+            const stored = await uploadFile("exhibitions", coverImage, (prepared) => {
+                const fileExt = prepared.name.split(".").pop()
+                return `cover-${Date.now()}.${fileExt}`
+            })
+            return stored.path
         } catch (error) {
             console.error("Error uploading cover image:", error)
-            toast.error("Failed to upload cover image")
+            toast.error(error instanceof AppError ? error.message : "Failed to upload cover image")
             return null
         } finally {
             setIsUploadingImage(false)
@@ -194,22 +166,14 @@ export function AddExhibition({ open, onOpenChange }: AddExhibitionProps) {
 
         for (const [index, file] of exhibitionImages.entries()) {
             try {
-                const fileExt = file.name.split(".").pop()
-                const fileName = `img-${Date.now()}-${index}.${fileExt}`
-                const filePath = fileName
-
-                const { error: uploadError } = await supabase.storage
-                    .from("exhibitions")
-                    .upload(filePath, file)
-
-                if (uploadError) {
-                    throw uploadError
-                }
-
-                uploadedPaths.push(filePath)
+                const stored = await uploadFile("exhibitions", file, (prepared) => {
+                    const fileExt = prepared.name.split(".").pop()
+                    return `img-${Date.now()}-${index}.${fileExt}`
+                })
+                uploadedPaths.push(stored.path)
             } catch (error) {
                 console.error(`Error uploading exhibition image ${index}:`, error)
-                toast.error(`Failed to upload image ${index + 1}`)
+                toast.error(error instanceof AppError ? error.message : `Failed to upload image ${index + 1}`)
             }
         }
 
@@ -254,7 +218,6 @@ export function AddExhibition({ open, onOpenChange }: AddExhibitionProps) {
 
         setIsSaving(true)
         try {
-            // Upload cover image and exhibition images if provided
             const coverImagePath = await uploadCoverImage()
             const exhibitionImagePaths = await uploadExhibitionImages()
 
@@ -314,7 +277,6 @@ export function AddExhibition({ open, onOpenChange }: AddExhibitionProps) {
         }
     }
 
-    // Filter artworks by search query
     const filteredArtworks = useMemo(() => {
         if (!searchQuery.trim()) {
             return artworks
@@ -341,7 +303,6 @@ export function AddExhibition({ open, onOpenChange }: AddExhibitionProps) {
                 </DrawerHeader>
 
                 <div className="overflow-y-auto px-4 pb-4">
-                    {/* Exhibition Details */}
                     <div className="mb-6 space-y-4 rounded-lg border p-4">
                         <h3 className="text-sm font-semibold">Exhibition Details</h3>
                         <div className="grid grid-cols-1 gap-4">
@@ -548,7 +509,6 @@ export function AddExhibition({ open, onOpenChange }: AddExhibitionProps) {
                         </div>
                     </div>
 
-                    {/* Search and Selection Controls */}
                     <div className="mb-4 space-y-3">
                         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                             <div>
@@ -564,7 +524,7 @@ export function AddExhibition({ open, onOpenChange }: AddExhibitionProps) {
                                     variant="outline"
                                     size="sm"
                                     onClick={selectAll}
-                                    disabled={isLoading || filteredArtworks.length === 0}
+                                    disabled={filteredArtworks.length === 0}
                                 >
                                     Select All
                                 </Button>
@@ -573,7 +533,7 @@ export function AddExhibition({ open, onOpenChange }: AddExhibitionProps) {
                                     variant="outline"
                                     size="sm"
                                     onClick={deselectAll}
-                                    disabled={isLoading || selectedArtworkIds.size === 0}
+                                    disabled={selectedArtworkIds.size === 0}
                                 >
                                     Clear
                                 </Button>
@@ -593,12 +553,7 @@ export function AddExhibition({ open, onOpenChange }: AddExhibitionProps) {
                         </div>
                     </div>
 
-                    {/* Artworks Grid */}
-                    {isLoading ? (
-                        <div className="flex items-center justify-center py-12">
-                            <div className="text-sm text-muted-foreground">Loading artworks...</div>
-                        </div>
-                    ) : filteredArtworks.length === 0 ? (
+                    {filteredArtworks.length === 0 ? (
                         <div className="flex flex-col items-center justify-center rounded-lg border border-dashed p-12 text-center">
                             <IconPalette className="mb-4 h-12 w-12 text-muted-foreground" />
                             <p className="text-sm text-muted-foreground">
@@ -626,7 +581,6 @@ export function AddExhibition({ open, onOpenChange }: AddExhibitionProps) {
                                         )}
                                         onClick={() => toggleArtwork(artwork.id)}
                                     >
-                                        {/* Checkbox */}
                                         <div className="absolute left-3 top-3 z-10">
                                             <div
                                                 className={cn(
@@ -642,7 +596,6 @@ export function AddExhibition({ open, onOpenChange }: AddExhibitionProps) {
                                             </div>
                                         </div>
 
-                                        {/* Image */}
                                         <div className="relative aspect-square overflow-hidden rounded-md">
                                             {imageUrl ? (
                                                 <Image
@@ -658,7 +611,6 @@ export function AddExhibition({ open, onOpenChange }: AddExhibitionProps) {
                                             )}
                                         </div>
 
-                                        {/* Info */}
                                         <div className="mt-2 space-y-1">
                                             <p className="line-clamp-1 text-sm font-medium">
                                                 {artwork.title || "Untitled"}
